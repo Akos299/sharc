@@ -8,5 +8,6 @@
     <directory>ShArc</directory>
     <directory>TwoPhaseFlowSimulation</directory>
     <directory>ExaDiBench</directory>
+    <directory>DustyGasLeo</directory>
   </directories>
 </makefile>

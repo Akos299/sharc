@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+
+<module name="DustyGas" version="1.0">
+    <description>Descriptor of the dusty-gas module</description>
+
+    <entry-points>
+        <entry-point 
+            method-name="init"
+            name="Init"
+            where="init"
+            property="none"/>
+
+        <entry-point
+            method-name="iterateProperties"
+            name="IterateProperties"
+            where="compute-loop"
+            property="none"
+            />
+    </entry-points>
+
+</module>

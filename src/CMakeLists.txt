@@ -4,6 +4,9 @@ generateCMakeLists(ShArc)
 
 generateGumpModel(TwoPhaseFlowSimulation/DataModel/ArcRes.gump)
 
+# generated my data model
+generateGumpModel(DustyGasLeo/DataModel/DustyGas.gump)
+
 linkLibraries(ShArc arcres)
 
 # pour windows

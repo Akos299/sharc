@@ -1,0 +1,1 @@
+generateGumpModel(DustyGas.gump ShArc)

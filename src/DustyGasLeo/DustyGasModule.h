@@ -1,0 +1,5 @@
+#ifndef DUSTY_GAS_MODULE_H
+#define DUSTY_GAS_MODULE_H
+
+
+#endif /* DUSTY_GAS_MODULE_H*/

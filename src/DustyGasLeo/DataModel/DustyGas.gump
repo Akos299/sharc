@@ -2,7 +2,7 @@
 <gump>
   
 
-    <model namespace="DustyFluid">
+    <model namespace="DustyGas">
 
         <entity name="System">
             <contains>      
@@ -17,7 +17,7 @@
 
         <entity name="DustSpeciesFlow">
             <contains>
-                <entity name="DustSpecies />
+                <entity name="DustSpecies" />
             </contains>
             <supports>
                 <property name="Density" dim="scalar" type="real" />
@@ -33,7 +33,7 @@
             <supports>
                 <property name="intrinsicDensity" dim="scalar" type="real" />
                 <property name="size" dim="scalar" type="real" />
-                <property name="dustratio" dim="scalr" type="real" />
+                <property name="dustratio" dim="scalar" type="real" />
             </supports>
         </entity>
 
