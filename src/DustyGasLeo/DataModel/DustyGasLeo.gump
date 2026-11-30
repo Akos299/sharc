@@ -1,8 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gump>
-    <-- dfff-->
-    <model namespace="DustyGas">
+  
 
+    <model namespace="DustyFluid">
+
+        <entity name="System">
+            <contains>      
+                <entity name="DustSpeciesFlow" unique="true"/>
+            </contains>
+
+            <supports>
+                <property name="Density" dim="scalar" type="real" />
+                <property name="Velocity" dim="vectorial" type="real" />
+            </supports>
+        </entity>
+
+        <entity name="DustSpeciesFlow">
+            <contains>
+                <entity name="DustSpecies />
+            </contains>
+            <supports>
+                <property name="Density" dim="scalar" type="real" />
+                <property name="Velocity" dim="vectorial" type="real" />
+                <property name="StoppingTime" dim="scalar" type="real" />
+            </supports>
+        </entity>
+
+        <entity name="DustSpecies">
+            <contains>
+                <entity name="DustGrain" />
+            </contains>
+            <supports>
+                <property name="intrinsicDensity" dim="scalar" type="real" />
+                <property name="size" dim="scalar" type="real" />
+                <property name="dustratio" dim="scalr" type="real" />
+            </supports>
+        </entity>
 
     </model>
-<gump>
+</gump>
