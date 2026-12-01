@@ -156,6 +156,23 @@ ARCANE_ADD_TEST_PARALLEL(ExaDiBench-meshb-hexa
 
 endif()
 
+## Test for the toy model
+ARCANE_ADD_TEST_SEQUENTIAL(DustyGas-v1
+        ShArc
+        test/DustyGas
+        toy-dataset.arc)
+
+
+
+
+
+
+
+
+
+
+
+
 #ARCANE_ADD_TEST(ExaDiBench-spe11c
 #        ShArc
 #        test/ExaDiBench
