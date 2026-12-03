@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<service name="UserSystemDustyGas" version="1.0" type="caseoption">
+    <description>Service UserSystemDustyGas</description>
+    <interface name="ISystemBuilderDustyGas" />
+
+    <options>
+        <simple name="name" type="string" />
+        <complex name="dust-flow" type="DustFlow">
+            <simple name="name" type="string"/>
+            <simple name="dust-species" type="DustSpecies"/>
+            <!-- <simple name="Id" type="integer" minOccurs="1" maxOccurs="40"/> -->
+        </complex>
+
+        <simple name="gas-flow" type="GasFlow" minOccurs="1" maxOccurs="1"/>
+
+    </options>
+</service>
