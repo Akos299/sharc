@@ -18,4 +18,9 @@
             />
     </entry-points>
 
+    <options>
+        <simple name="random-options" type="bool" default="false">
+            <description> a  random options to check why without any options the generated class doesn't contains options()</description>
+        </simple>
+    </options>
 </module>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gump>
-  
 
     <model namespace="DustyGas">
 
         <entity name="System">
             <contains>      
-                <entity name="DustSpeciesFlow" unique="true"/>
+                <entity name="DustFlow" unique="true"/>
+                <entity name="GasFlow" unique="true"/>
             </contains>
 
             <supports>
@@ -15,7 +15,7 @@
             </supports>
         </entity>
 
-        <entity name="DustSpeciesFlow">
+        <entity name="DustFlow">
             <contains>
                 <entity name="DustSpecies" />
             </contains>
@@ -23,19 +23,24 @@
                 <property name="Density" dim="scalar" type="real" />
                 <property name="Velocity" dim="vectorial" type="real" />
                 <property name="StoppingTime" dim="scalar" type="real" />
+                <property name="dustratio" dim="scalar" type="real"/>
+            </supports>
+        </entity>
+
+        <entity name="GasFlow">
+            <supports>
+                <property name="Density" dim="scalar" type="real" />
+                <property name="Velocity" dim="vectorial" type="real" />
             </supports>
         </entity>
 
         <entity name="DustSpecies">
-            <contains>
-                <entity name="DustGrain" />
-            </contains>
             <supports>
                 <property name="intrinsicDensity" dim="scalar" type="real" />
                 <property name="size" dim="scalar" type="real" />
-                <property name="dustratio" dim="scalar" type="real" />
             </supports>
         </entity>
 
     </model>
+
 </gump>
