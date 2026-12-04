@@ -13,10 +13,10 @@
  * compile the project without so they can be generated
  */
 
-// #include "DustyGas/Builders/Factory.h"
-// #include "DustyGas/Entities.h"
-// #include "DustyGas/Properties.h"
-// #include "DustyGas/XPath.h"
+#include "DustyGas/Builders/Factory.h"
+#include "DustyGas/Entities.h"
+#include "DustyGas/Properties.h"
+#include "DustyGas/XPath.h"
 
 
 
@@ -35,8 +35,9 @@
 using namespace Arcane;
 
 void DustyGasModule::init() {
+  // Integer m_numberOfDustSpecies = system().numberOfDustSpecies();
+  info() << "Initialization of the DustyGasModule: " << m_numberOfDustSpecies << " dust species";
 
-  info() << "Initialization of the DustyGasModule";
 }
 
 void DustyGasModule::iterateProperties() {
@@ -48,6 +49,9 @@ void DustyGasModule::iterateProperties() {
     info() << "MAXIMUM ITERATION is reached";
     subDomain()->timeLoopMng()->stopComputeLoop(true);
   }
+
+
+  
 }
 
 // Register the module

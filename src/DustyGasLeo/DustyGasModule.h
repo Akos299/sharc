@@ -21,6 +21,8 @@ public:
   void init() override;
   void iterateProperties() override;
   VersionInfo versionInfo() const override { return VersionInfo(1, 0, 0); }
+
+  Integer m_numberOfDustSpecies;
 };
 
 #endif /* DUSTY_GAS_MODULE_H*/

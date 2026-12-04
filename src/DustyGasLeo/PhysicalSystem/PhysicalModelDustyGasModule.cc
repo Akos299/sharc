@@ -1,78 +1,82 @@
 #include "ISystemBuilderDustyGas.h"
 
 #include "PhysicalModelDustyGas_axl.h"
+
 #include "IPhysicalSystemDustyGas.h"
+
 
 #include "ArcGeoSim/Appli/AppService.h"
 
+class PhysicalModelDustyGasModule
+    : public ArcanePhysicalModelDustyGasObject
+    , private IPhysicalSystemDustyGas 
+{
 
-class PhysicalModelDustyGasModule: public ArcanePhysicalModelObject, private IPhysicalSystemDustyGas {
+public:
+  PhysicalModelDustyGasModule(const Arcane::ModuleBuildInfo &mbi)
+      : ArcanePhysicalModelDustyGasObject(mbi), m_initialized(false) {}
 
-    public:
-        PhysicalModelDustyGasModule(const Arcane::ModuleBuildInfo& mbi)
-        : ArcanePhysicalModelObject(mbi),
-        m_initialized(false)
-        {}
+  ~PhysicalModelDustyGasModule() {}
 
-        ~PhysicalModelDustyGasModule(){}
+public:
+  void build();
+  void init();
 
-    public:
-        void build();
-        void init();
+  // Destruction of the gump model
+  void exit();
 
-        // Destruction of the gump model
-        void exit();
+  Arcane::VersionInfo versionInfo() const {
+    return Arcane::VersionInfo(1, 0, 0);
+  }
 
+  DustyGas::System system() const;
 
-        Arcane::VersionInfo versionInfo() const { return Arcane::VersionInfo(1,0,0); }
-        
+private:
+  void _fatalIfNotInitialized() const;
 
-        DustyGas::System system() const;
+private:
+  bool m_initialized;
 
-    private:
-
-        void _fatalIfNotInitialized() const;
-
-    private:
-        bool m_initialized;
-
-        DustyGas::System m_system
+  DustyGas::System m_system;
 };
 
 
-void  PhysicalModelDustyGasModule::_fatalIfNotInitialized() const
-{
-  if(not m_initialized)
-    fatal() << "Data model manager is not initialized, call init method before";
+
+
+
+void PhysicalModelDustyGasModule::_fatalIfNotInitialized() const {
+  if (not m_initialized)
+    fatal() << "DustyGa data model manager is not initialized, call init method before";
 }
 
-
-void 
-PhysicalModelDustyGasModule::
-build()
-{
+void PhysicalModelDustyGasModule::build() {
   ArcGeoSim::MutableAppService<IPhysicalSystemDustyGas>() = this;
 }
 
+void PhysicalModelDustyGasModule::init() {
+  if (m_initialized)
+    return;
 
-void PhysicalModelDustyGasModule::init(){
-    if(m_initialized) return;
+  // Build the system if not yet build by using the UsersytemDustyGas defined
+  if (options()->system.size() == 1)
+    m_system = options()->system[0]->buildSystem();
 
-    // Build the system if not yet build by using the UsersytemDustyGas defined
-    if (options()->system.size() == 1)
-        m_system = options()->system[0]->buildSytem();
+  /** Create mesh */
 
-        /** Create mesh */
-    
-    m_initialized = true;
+  m_initialized = true;
 }
 
+DustyGas::System PhysicalModelDustyGasModule::system() const{
+  _fatalIfNotInitialized();
 
-void PhysicalModelDustyGasModule::exit(){
-    _fatalIfNotInitialized();
+  return  m_system;
+}
 
-    info() << "Destroy gump dusty gas model...";
-    m_system.kill();
+void PhysicalModelDustyGasModule::exit() {
+  _fatalIfNotInitialized();
+
+  info() << "Destroy gump dusty gas model...";
+  m_system.kill();
 }
 
 using namespace Arcane;

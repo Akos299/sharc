@@ -4,10 +4,10 @@
 
 #include "DustyGas/Builders/Factory.h"
 
-class UserSystemDustyGasService : public ArcaneUserSystemObject {
+class UserSystemDustyGasService : public ArcaneUserSystemDustyGasObject {
 public:
   UserSystemDustyGasService(const Arcane::ServiceBuildInfo &sbi)
-      : ArcaneUserSystemObject(sbi) {}
+      : ArcaneUserSystemDustyGasObject(sbi) {}
   ~UserSystemDustyGasService() {}
 
 public:
@@ -21,6 +21,13 @@ DustyGas::System UserSystemDustyGasService::buildSystem() {
 
   Factory factory;
 
+  /*The options() method is provided by the ArcaneUserSystemDustyGasObject and return ptr to   CaseOptionsUserSystemDustyGas
+  * Each  CaseOptionsUserSystemDustyGas object has three members:
+  * a name of type Arcane::CaseOptionString, a dustFlow attribute of type caseOptionsDustFlow and a gasFlow attribute of type CaseOptionsGasFlow.
+  * 
+  * dustFlow() means call the operator()() method of dustFlow, whih return the current instance of caseOptionsDustFlow, and which has a name attribute.
+  *
+  */
   DustFlowBuilder dust = factory.newDustFlow(options()->dustFlow().name());
   GasFlowBuilder gas = factory.newGasFlow(options()->gasFlow().name());
 

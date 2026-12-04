@@ -13,7 +13,7 @@ public:
 
   virtual void init() = 0;
   
-  virtual ArcRes::System system() const = 0;
+  virtual DustyGas::System system() const = 0;
 };
 
 #endif /*DATAMODEL_TOOLS_IPHYSICALSYSTEM_DUSTYGAS_H*/

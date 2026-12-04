@@ -30,8 +30,24 @@
         </mesh>
     </meshes>
 
-    <sharc>
+    <sh-arc>
         <max-iteration>5</max-iteration>
-    </sharc>
+    </sh-arc>
+    
+    <physical-model>
+        <system name="UserSystemDustyGas">
+            <name>SystemDustyGas</name>
+            <gas-flow>
+                <name>gas-fluid</name>
+            </gas-flow>
 
+            <dust-flow>
+                <name>dust-fluid</name>
+                <dust-species>species0</dust-species>
+                <dust-species>species1</dust-species>
+                <dust-species>species2</dust-species>
+            </dust-flow>
+
+        </system>
+    </physical-model>
 </case>

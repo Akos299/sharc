@@ -7,4 +7,7 @@
     <files language="module">
         <file  header='true'>DustyGas</file>
     </files>
+    <directories>
+        <directory>PhysicalSystem</directory>
+    </directories>
 </makefile>

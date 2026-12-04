@@ -5,13 +5,14 @@
 
     <options>
         <simple name="name" type="string" />
-        <complex name="dust-flow" type="DustFlow">
+        <complex name="dust-flow" type="DustFlow" minOccurs="1" maxOccurs="1">
             <simple name="name" type="string"/>
-            <simple name="dust-species" type="DustSpecies"/>
-            <!-- <simple name="Id" type="integer" minOccurs="1" maxOccurs="40"/> -->
+            <simple name="dust-species" type="string" minOccurs="1" maxOccurs="unbounded"/>
         </complex>
 
-        <simple name="gas-flow" type="GasFlow" minOccurs="1" maxOccurs="1"/>
+        <complex name="gas-flow" type="GasFlow" minOccurs="1" maxOccurs="1">
+            <simple name="name" type="string"/>
+        </complex>
 
     </options>
 </service>

@@ -7,7 +7,7 @@ generateGumpModel(TwoPhaseFlowSimulation/DataModel/ArcRes.gump)
 # generated my data model
 generateGumpModel(DustyGasLeo/DataModel/DustyGas.gump)
 
-linkLibraries(ShArc arcres)
+linkLibraries(ShArc arcres dustygas)
 
 # pour windows
 linkLibraries(ShArc
