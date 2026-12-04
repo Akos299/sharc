@@ -14,9 +14,11 @@
  */
 
 #include "DustyGas/Builders/Factory.h"
-#include "DustyGas/Entities.h"
+#include "DustyGas/Entities/System.h"
 #include "DustyGas/Properties.h"
-#include "DustyGas/XPath.h"
+// #include "DustyGas/XPath.h"
+
+#include "PhysicalSystemDustyGas/IPhysicalSystemDustyGas.h"
 
 
 
@@ -34,9 +36,20 @@
 
 using namespace Arcane;
 
+
+void DustyGasModule::_initPhysicalSystem(){
+  if(m_system == NULL){
+      ArcGeoSim::AppService<IPhysicalSystemDustyGas> physical_dusty_gas_system;
+      m_system = physical_dusty_gas_system->system();
+  }
+}
+
 void DustyGasModule::init() {
+  info()<< "Creation of the dusty-gas physical system.";
+  _initPhysicalSystem();
+  // // get the number of dustSpecies register in the system
   // Integer m_numberOfDustSpecies = system().numberOfDustSpecies();
-  info() << "Initialization of the DustyGasModule: " << m_numberOfDustSpecies << " dust species";
+  // info() << "Initialization of the DustyGasModule: " << m_numberOfDustSpecies << " dust species";
 
 }
 
@@ -49,9 +62,6 @@ void DustyGasModule::iterateProperties() {
     info() << "MAXIMUM ITERATION is reached";
     subDomain()->timeLoopMng()->stopComputeLoop(true);
   }
-
-
-  
 }
 
 // Register the module

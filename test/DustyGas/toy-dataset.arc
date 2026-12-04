@@ -34,7 +34,7 @@
         <max-iteration>5</max-iteration>
     </sh-arc>
     
-    <physical-model>
+    <physical-model-dusty-gas>
         <system name="UserSystemDustyGas">
             <name>SystemDustyGas</name>
             <gas-flow>
@@ -49,5 +49,5 @@
             </dust-flow>
 
         </system>
-    </physical-model>
+    </physical-model-dusty-gas>
 </case>

@@ -46,7 +46,7 @@ private:
 
 void PhysicalModelDustyGasModule::_fatalIfNotInitialized() const {
   if (not m_initialized)
-    fatal() << "DustyGa data model manager is not initialized, call init method before";
+    fatal() << "DustyGas data model manager is not initialized, call init method before";
 }
 
 void PhysicalModelDustyGasModule::build() {

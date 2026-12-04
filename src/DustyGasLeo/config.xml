@@ -8,6 +8,6 @@
         <file  header='true'>DustyGas</file>
     </files>
     <directories>
-        <directory>PhysicalSystem</directory>
+        <directory>PhysicalSystemDustyGas</directory>
     </directories>
 </makefile>
