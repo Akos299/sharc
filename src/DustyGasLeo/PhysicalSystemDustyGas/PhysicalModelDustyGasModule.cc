@@ -4,17 +4,20 @@
 
 #include "IPhysicalSystemDustyGas.h"
 
+#include "IVariableManagerDustyGas.h"
 
 #include "ArcGeoSim/Appli/AppService.h"
 
 class PhysicalModelDustyGasModule
     : public ArcanePhysicalModelDustyGasObject
-    , private IPhysicalSystemDustyGas 
+    , private IPhysicalSystemDustyGas
+    , private IVariableManagerDustyGas
 {
 
 public:
   PhysicalModelDustyGasModule(const Arcane::ModuleBuildInfo &mbi)
-      : ArcanePhysicalModelDustyGasObject(mbi), m_initialized(false) {}
+      : ArcanePhysicalModelDustyGasObject(mbi), m_initialized(false),
+      m_domain("Domain", mesh()) {}
 
   ~PhysicalModelDustyGasModule() {}
 
@@ -31,6 +34,8 @@ public:
 
   DustyGas::System system() const;
 
+  Law::VariableCellFolder& domain(){return m_domain;}
+
 private:
   void _fatalIfNotInitialized() const;
 
@@ -38,6 +43,7 @@ private:
   bool m_initialized;
 
   DustyGas::System m_system;
+  Law::VariableCellFolder m_domain;
 };
 
 
@@ -50,7 +56,8 @@ void PhysicalModelDustyGasModule::_fatalIfNotInitialized() const {
 }
 
 void PhysicalModelDustyGasModule::build() {
-  ArcGeoSim::MutableAppService<IPhysicalSystemDustyGas>() = this;
+  ArcGeoSim::MutableAppService<IPhysicalSystemDustyGas>()  = this;
+  ArcGeoSim::MutableAppService<IVariableManagerDustyGas>() = this;
 }
 
 void PhysicalModelDustyGasModule::init() {
@@ -61,7 +68,12 @@ void PhysicalModelDustyGasModule::init() {
   if (options()->system.size() == 1)
     m_system = options()->system[0]->buildSystem();
 
-  /** Create mesh */
+  // set variables support for variable manager. By using only interior cells of the current subdomain.
+  auto active_cell_lids = mesh()->allActiveCells().view().localIds();
+  Arcane::CellGroup domain_cells = mesh()->CellFamily()->createGroup("DomainCells", active_cell_lids);
+  // without (setting the support) this, it will not be possible to register properties in the variable manager.
+  m_domain.setSupport(domain_cells);
+
 
   m_initialized = true;
 }
