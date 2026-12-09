@@ -9,6 +9,11 @@
         <entity name="SolidSubSystem" unique="true" />
       </contains>
       <supports>
+        <property name="Density" dim="scalar" type="real" />
+        <property name="VelocityX" dim="scalar" type="real" />
+        <property name="VelocityY" dim="scalar" type="real" />
+        <property name="VelocityZ" dim="scalar" type="real" />
+
         <property name="XCenter" dim="scalar" type="real" />
         <property name="YCenter" dim="scalar" type="real" />
         <property name="ZCenter" dim="scalar" type="real" />
@@ -76,6 +81,7 @@
         
       </supports>
     </entity>
+
     
     <entity name="SubSystem">
       <contains>

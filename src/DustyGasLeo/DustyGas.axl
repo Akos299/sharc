@@ -17,4 +17,20 @@
             property="none"
             />
     </entry-points>
+
+    <options>
+        <!-- <service-instance name="geometry" type="IGeometryMng">
+        </service-instance> -->
+
+        <complex name="initial-condition" type="DustyGasInitialCondition">
+            <description> Initial condition for DustyGas</description>
+            <simple name="gas-density" type="real"/>
+
+            <complex name="dust-density" type="DustDensity" minOccurs="0" maxOccurs="unbounded">
+                 <simple name="value" type="real" default="0"/>
+            </complex>
+           
+            
+        </complex>
+    </options>
 </module>

@@ -50,10 +50,13 @@ buildSystem()
 
   Factory factory;
 
+  // DustFlowBuilder dust = factory.newDustFlow(options()->dustFlow().name());
+  // GasFlowBuilder gas = factory.newGasFlow(options()->gasFlow().name());
+
   FluidSubSystemBuilder fluid = factory.newFluidSubSystem(options()->fluidSystem().name());
   SolidSubSystemBuilder solid = factory.newSolidSubSystem(options()->solidSystem().name());
 
-  SystemBuilder system = factory.newSystem(options()->name(), fluid, solid);
+  SystemBuilder system = factory.newSystem(options()->name(), /*dust, gas, ,*/ fluid, solid);
 
   // Pour les reactions
   std::map<Arcane::String, SpeciesBuilder> species_builders;

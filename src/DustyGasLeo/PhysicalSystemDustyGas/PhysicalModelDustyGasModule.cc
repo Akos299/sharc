@@ -16,8 +16,10 @@ class PhysicalModelDustyGasModule
 
 public:
   PhysicalModelDustyGasModule(const Arcane::ModuleBuildInfo &mbi)
-      : ArcanePhysicalModelDustyGasObject(mbi), m_initialized(false),
-      m_domain("Domain", mesh()) {}
+      : ArcanePhysicalModelDustyGasObject(mbi)
+      , m_initialized(false)
+      ,m_domain_("Domain_dusty_gas", mesh()) 
+      {}
 
   ~PhysicalModelDustyGasModule() {}
 
@@ -34,7 +36,7 @@ public:
 
   DustyGas::System system() const;
 
-  Law::VariableCellFolder& domain(){return m_domain;}
+  Law::VariableCellFolder& domain(){return m_domain_;}
 
 private:
   void _fatalIfNotInitialized() const;
@@ -43,7 +45,7 @@ private:
   bool m_initialized;
 
   DustyGas::System m_system;
-  Law::VariableCellFolder m_domain;
+  Law::VariableCellFolder m_domain_;
 };
 
 
@@ -70,9 +72,9 @@ void PhysicalModelDustyGasModule::init() {
 
   // set variables support for variable manager. By using only interior cells of the current subdomain.
   auto active_cell_lids = mesh()->allActiveCells().view().localIds();
-  Arcane::CellGroup domain_cells = mesh()->CellFamily()->createGroup("DomainCells", active_cell_lids);
+  Arcane::CellGroup domain_cells = mesh()->cellFamily()->createGroup("DomainCells", active_cell_lids);
   // without (setting the support) this, it will not be possible to register properties in the variable manager.
-  m_domain.setSupport(domain_cells);
+  m_domain_.setSupport(domain_cells);
 
 
   m_initialized = true;

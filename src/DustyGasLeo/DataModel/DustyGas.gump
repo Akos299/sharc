@@ -11,7 +11,9 @@
 
             <supports>
                 <property name="Density" dim="scalar" type="real" />
-                <property name="Velocity" dim="vectorial" type="real" />
+                <property name="VelocityX" dim="scalar" type="real" />
+                <property name="VelocityY" dim="scalar" type="real" />
+                <property name="VelocityZ" dim="scalar" type="real" />
             </supports>
         </entity>
 
@@ -21,23 +23,27 @@
             </contains>
             <supports>
                 <property name="Density" dim="scalar" type="real" />
-                <property name="Velocity" dim="vectorial" type="real" />
+                <property name="VelocityX" dim="scalar" type="real" />
+                <property name="VelocityY" dim="scalar" type="real" />
+                <property name="VelocityZ" dim="scalar" type="real" />
                 <property name="StoppingTime" dim="scalar" type="real" />
-                <property name="dustratio" dim="scalar" type="real"/>
+                <property name="DustRatio" dim="scalar" type="real"/>
             </supports>
         </entity>
 
         <entity name="GasFlow">
             <supports>
                 <property name="Density" dim="scalar" type="real" />
-                <property name="Velocity" dim="vectorial" type="real" />
+                <property name="VelocityX" dim="scalar" type="real" />
+                <property name="VelocityY" dim="scalar" type="real" />
+                <property name="VelocityZ" dim="scalar" type="real" />
             </supports>
         </entity>
 
         <entity name="DustSpecies">
             <supports>
-                <property name="intrinsicDensity" dim="scalar" type="real" />
-                <property name="size" dim="scalar" type="real" />
+                <property name="IntrinsicDensity" dim="scalar" type="real" />
+                <property name="Size" dim="scalar" type="real" />
             </supports>
         </entity>
 

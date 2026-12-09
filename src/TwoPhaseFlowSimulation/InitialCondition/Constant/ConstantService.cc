@@ -110,6 +110,10 @@ _evaluate(ArcRes::System& system, Law::VariableCellFolder& domain)
   IGeometryMng::Real3Variable cell_centers 
     = geometry_mng->getReal3VariableProperty(allCells(),IGeometryProperty::PCenter);
 
+  info() << "*********************** CHECK PATH constant Law ***********************";
+  info() << options()->property();
+  info() << "*********************** CHECK PATH constant Law ******************";
+
   m_property = ArcRes::XPath::scalarRealProperty(system, options()->property());
   
   auto variable = Law::values(domain,m_property);

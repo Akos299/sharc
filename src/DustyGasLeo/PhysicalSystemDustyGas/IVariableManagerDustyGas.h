@@ -7,6 +7,7 @@ class IVariableManagerDustyGas{
 public:
     virtual ~IVariableManagerDustyGas(){}
 
+public:
     virtual void init() = 0;
     // variable manager to register properties on a group of cells.
     // If the support was a group of nodes the varable manager type would be VariableNodeFolder
