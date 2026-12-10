@@ -42,6 +42,11 @@
 
         <entity name="DustSpecies">
             <supports>
+                <property name="Density" dim="scalar" type="real" />
+                <property name="VelocityX" dim="scalar" type="real" />
+                <property name="VelocityY" dim="scalar" type="real" />
+                <property name="VelocityZ" dim="scalar" type="real" />
+                <property name="StoppingTime" dim="scalar" type="real" />
                 <property name="IntrinsicDensity" dim="scalar" type="real" />
                 <property name="Size" dim="scalar" type="real" />
             </supports>
