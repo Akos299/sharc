@@ -167,40 +167,34 @@ void DustyGasModule::_initCellVariableManagerFolder(){
   IGeometryMng::Real3Variable cell_centers 
     = geometry_mng->getReal3VariableProperty(allCells(),IGeometryProperty::PCenter);
 
-  
-  // set gas density properties initial values
-  Arcane::String gasDensityPath ("[GasFlow]gasFluid::Density");
-  Gump::ScalarRealProperty gasDensityProp = DustyGas::XPath::scalarRealProperty(system(), gasDensityPath);
 
-  Arcane::Real initGasDensity = options()->initialCondition().gasDensity();
+  // An array to gather all densities values (gas and dust species included)
+  UniqueArray<Arcane::Real> DensitiesValue;
+  DensitiesValue.add(options()->initialCondition().gasDensity());
 
-  // // Get the accessors's container for the given support (Variable on all domain cell) for this properties.
-  auto gasDensityAccessorValues = Law::values(domain(), gasDensityProp);
+  // An array to gather all densities properties (gas and dust species included)
+  UniqueArray<Gump::ScalarRealProperty> DensitiesProperty;
+  DensitiesProperty.add(DustyGas::XPath::scalarRealProperty(system(), "[GasFlow]gasFluid::Density"));
+
+  // An array to gather all denisty values on mesh cells for both gas and dust-species 
+  UniqueArray<Arcane::MeshVariableScalarRefT<Cell,Arcane::Real>> DensityAccessorsValuesOnCell;
+  DensityAccessorsValuesOnCell.add(Law::values(domain(), DensitiesProperty[0]));
+
+
+  int _offset = 1;
+  for(int id_species = 0; id_species < system().numberOfDustSpecies(); id_species++){
+    DensitiesValue.add(options()->initialCondition().dustDensity[id_species].value());
+    DensitiesProperty.add(DustyGas::XPath::scalarRealProperty(system(), "[DustSpecies]" + system().dustFlow().dustSpecies(id_species).name() + "::Density"));
+    DensityAccessorsValuesOnCell.add(Law::values(domain(), DensitiesProperty[_offset + id_species]));
+  }
+
 
   ENUMERATE_CELL(icell, allCells()){
-    gasDensityAccessorValues[icell] = initGasDensity;
-  }
-
-  for(int id_species = 0; id_species < system().numberOfDustSpecies(); id_species++){
-    
-    Arcane::String dustSpeciesDensityPath =  "[DustSpecies]" + system().dustFlow().dustSpecies(id_species).name() + "::Density";
-    Gump::ScalarRealProperty dustSpeciesDensityProp =  DustyGas::XPath::scalarRealProperty(system(), dustSpeciesDensityPath);
-
-    Arcane::Real initDustSpeciesDensity = options()->initialCondition().dustDensity[id_species].value();
-    auto dustSpeciesDensityAccessorValues = Law::values(domain(), dustSpeciesDensityProp);
-
-    ENUMERATE_CELL(icell, allCells()){
-      dustSpeciesDensityAccessorValues[icell] = initDustSpeciesDensity;
+    DensityAccessorsValuesOnCell[0][icell]= DensitiesValue[0];
+    for(int id_species = 0; id_species < system().numberOfDustSpecies(); id_species++){
+      DensityAccessorsValuesOnCell[_offset + id_species][icell] =  DensitiesValue[_offset + id_species];
     }
-
-  
   }
-
-  // set dust densities for each dust species
-
-
-  
-  
 
 
 
