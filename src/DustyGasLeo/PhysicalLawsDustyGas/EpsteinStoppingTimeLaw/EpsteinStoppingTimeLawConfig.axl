@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+
+<service name="EpsteinStoppingTimeLawConfig" version="1.0" type="caseoption">
+    <description>Service EpsteinStoppingTimeLawConfig</description>
+    <interface name="ILawConfiguratorDustyGas" />
+
+    <options>
+        <simple name="check" type="bool" default="false">
+        </simple>
+
+        <complex name="output" type="Output">
+            <simple name="stoppingTime" type="string"/>
+        </complex>
+
+        <complex name="input" type="Input">
+            <simple name="gas-sound-speed" type="string"/>
+            <simple name="gas-density" type="string"/>
+        </complex>
+
+        <complex name="parameters" type="Parameters">
+            <simple name="grainR0" type="real" default="0"/>
+            <simple name="inD0" type="real" default="0"/>
+            <simple name="gamma0" type="real" default="1.4"/>
+
+        </complex>
+
+    </options>
+
+
+</service>

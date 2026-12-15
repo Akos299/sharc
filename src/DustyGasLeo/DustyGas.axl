@@ -16,6 +16,11 @@
             where="compute-loop"
             property="none"
             />
+
+        <entry-point method-name="setDefaultRunner"
+            name="SetDefaultRunner"
+            where="build"
+            property="none"/>
     </entry-points>
 
     <options>

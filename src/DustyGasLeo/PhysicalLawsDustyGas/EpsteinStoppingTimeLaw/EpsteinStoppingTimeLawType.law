@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<law name="EpsteinStoppingTimeLawType">
+    <input name="gasSoundSpeed" type="real" dim="scalar"/>
+    <input name="gasDensity" type="real" dim="scalar"/>
+    <output name="stoppingTime" type="real" dim="scalar"/>
+</law>

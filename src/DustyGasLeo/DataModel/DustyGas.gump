@@ -10,33 +10,51 @@
             </contains>
 
             <supports>
-                <property name="Density" dim="scalar" type="real" />
+                <property name="Density"   dim="scalar" type="real" />
                 <property name="VelocityX" dim="scalar" type="real" />
                 <property name="VelocityY" dim="scalar" type="real" />
                 <property name="VelocityZ" dim="scalar" type="real" />
+                <property name="MomentumX" dim="scalar" type="real" />
+                <property name="MomentumY" dim="scalar" type="real" />
+                <property name="MomentumZ" dim="scalar" type="real" />
+                <property name="GasPressure"  dim="scalar" type="real" />
+                <property name="KineticEnergy" dim="scalar" type="real" />
+                <property name="InternalEnergy" dim="scalar" type="real" />
+                <property name="TotalEnergy"   dim="scalar" type="real" />
             </supports>
         </entity>
 
         <entity name="DustFlow">
             <contains>
-                <entity name="DustSpecies" />
+                <entity name="DustSpecies"/>
             </contains>
             <supports>
-                <property name="Density" dim="scalar" type="real" />
-                <property name="VelocityX" dim="scalar" type="real" />
-                <property name="VelocityY" dim="scalar" type="real" />
-                <property name="VelocityZ" dim="scalar" type="real" />
-                <property name="StoppingTime" dim="scalar" type="real" />
-                <property name="DustRatio" dim="scalar" type="real"/>
+                <property name="Density"        dim="scalar" type="real"/>
+                <property name="VelocityX"      dim="scalar" type="real"/>
+                <property name="VelocityY"      dim="scalar" type="real"/>
+                <property name="VelocityZ"      dim="scalar" type="real"/>
+                <property name="MomentumX"      dim="scalar" type="real"/>
+                <property name="MomentumY"      dim="scalar" type="real"/>
+                <property name="MomentumZ"      dim="scalar" type="real"/>
+                <property name="StoppingTime"   dim="scalar" type="real"/>
+                <property name="DustRatio"      dim="scalar" type="real"/>
             </supports>
         </entity>
 
         <entity name="GasFlow">
             <supports>
-                <property name="Density" dim="scalar" type="real" />
-                <property name="VelocityX" dim="scalar" type="real" />
-                <property name="VelocityY" dim="scalar" type="real" />
-                <property name="VelocityZ" dim="scalar" type="real" />
+                <property name="Density"      dim="scalar" type="real" />
+                <property name="SoundSpeed"   dim="scalar" type="real" />
+                <property name="VelocityX"    dim="scalar" type="real" />
+                <property name="VelocityY"    dim="scalar" type="real" />
+                <property name="VelocityZ"    dim="scalar" type="real" />
+                <property name="MomentumX"    dim="scalar" type="real" />
+                <property name="MomentumY"    dim="scalar" type="real" />
+                <property name="MomentumZ"    dim="scalar" type="real" />
+                <property name="GasPressure"  dim="scalar" type="real" />
+                <property name="KineticEnergy" dim="scalar" type="real" />
+                <property name="InternalEnergy" dim="scalar" type="real" />
+                <property name="TotalEnergy"   dim="scalar" type="real" />
             </supports>
         </entity>
 
@@ -46,6 +64,9 @@
                 <property name="VelocityX" dim="scalar" type="real" />
                 <property name="VelocityY" dim="scalar" type="real" />
                 <property name="VelocityZ" dim="scalar" type="real" />
+                <property name="MomentumX" dim="scalar" type="real" />
+                <property name="MomentumY" dim="scalar" type="real" />
+                <property name="MomentumZ" dim="scalar" type="real" />
                 <property name="StoppingTime" dim="scalar" type="real" />
                 <property name="IntrinsicDensity" dim="scalar" type="real" />
                 <property name="Size" dim="scalar" type="real" />

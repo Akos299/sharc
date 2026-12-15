@@ -7,7 +7,19 @@
 #include <arcane/mesh/ItemFamily.h>
 #include <arcane/utils/OStringStream.h>
 
+
+
+#include <arcane/accelerator/core/IAcceleratorMng.h>
+#include <arcane/accelerator/core/Runner.h>
+#include <arcane/accelerator/Reduce.h>
+#include <arcane/accelerator/VariableViews.h>
+#include <arcane/accelerator/RunCommandEnumerate.h>
+
+
+
+
 #include "ArcGeoSim/Numerics/ArcNumTools/ArcNumTools.h"
+
 
 #include "PhysicalSystemDustyGas/IPhysicalSystemDustyGas.h"
 #include "PhysicalSystemDustyGas/IVariableManagerDustyGas.h"
@@ -23,8 +35,12 @@ public:
   ~DustyGasModule() {}
 
 public:
+  void setDefaultRunner() override;
   void init() override;
   void iterateProperties() override;
+
+  void doSingleTimestep();
+
   VersionInfo versionInfo() const override { return VersionInfo(1, 0, 0); }
 
 
@@ -35,12 +51,33 @@ private:
   void _initGeometry();
   void _forceUpdateGeometry();
   void _initCellVariableManagerFolder();
+  void _initRegisterDomainProperties();
+  void _initCellVariableManagerFolderAccelerator();
+
+private:
+
+
+
+private:
+  /** NEXT STEPS (NO SPATIAL RECONSTRUCTION)*/
+  void _doConsToPrim();
+  void _computeGasSoundSpeed();
+  void _computeCFL();
+  void _computegradient(); // remember to add an enum to choose between several avilable slope limiters.
+  void _hllcRiemannSolver();
+  void _hllRiemannSolver();
+  void _huangBaiSolver();
+
 
 private:
   DustyGas::System m_system;
   Integer m_numberOfDustSpecies;
   ArcGeoSim::AppService<IVariableManagerDustyGas> m_cell_folder;
   ArcNum::Domain<ArcNum::ContainerKind::Variable, ArcNum::ItemKind::Cell> m_domain;
+
+private:
+  Runner m_runner;
+  RunQueue m_default_queue;
 
 };
 

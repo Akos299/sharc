@@ -34,8 +34,10 @@ public:
     return Arcane::VersionInfo(1, 0, 0);
   }
 
+  // Get the physical system 
   DustyGas::System system() const;
 
+  // Get Variable folder on the mesh
   Law::VariableCellFolder& domain(){return m_domain_;}
 
 private:
@@ -51,41 +53,63 @@ private:
 
 
 
-
+/**
+*
+*/
 void PhysicalModelDustyGasModule::_fatalIfNotInitialized() const {
   if (not m_initialized)
     fatal() << "DustyGas data model manager is not initialized, call init method before";
 }
 
+
+/**
+*
+*/
 void PhysicalModelDustyGasModule::build() {
   ArcGeoSim::MutableAppService<IPhysicalSystemDustyGas>()  = this;
   ArcGeoSim::MutableAppService<IVariableManagerDustyGas>() = this;
 }
 
+
+/**
+*
+*/
 void PhysicalModelDustyGasModule::init() {
   if (m_initialized)
     return;
 
-  // Build the system if not yet build by using the UsersytemDustyGas defined
+  // Build the system if not yet build by using the UserSytemDustyGas defined.
+  // 
   if (options()->system.size() == 1)
     m_system = options()->system[0]->buildSystem();
 
   // set variables support for variable manager. By using only interior cells of the current subdomain.
   auto active_cell_lids = mesh()->allActiveCells().view().localIds();
   Arcane::CellGroup domain_cells = mesh()->cellFamily()->createGroup("DomainCells", active_cell_lids);
-  // without (setting the support) this, it will not be possible to register properties in the variable manager.
+  // without (setting the support for the folder) this, it will not be possible to register properties in the variable manager.
   m_domain_.setSupport(domain_cells);
 
 
+  // mark model as already initialized
   m_initialized = true;
 }
 
+
+
+
+/**
+*
+*/
 DustyGas::System PhysicalModelDustyGasModule::system() const{
   _fatalIfNotInitialized();
 
   return  m_system;
 }
 
+
+/**
+*
+*/
 void PhysicalModelDustyGasModule::exit() {
   _fatalIfNotInitialized();
 

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+
+<service name="ConstantDustyGas" version="1.0" type="caseoption">
+  <description>Service Constant for dusty-gas model</description>
+  <interface name="IInitialConditionDustyGas" />
+  
+  <options>
+   
+    <simple name="property" type="string" />
+    
+    <complex name="condition-dusty-gas" type="ConditionDustyGas" minOccurs="1" maxOccurs="unbounded">
+      <simple name="value" type="string" />
+    </complex>
+    
+  </options>
+</service>

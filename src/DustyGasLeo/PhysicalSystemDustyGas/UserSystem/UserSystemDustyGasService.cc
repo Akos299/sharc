@@ -37,7 +37,8 @@ DustyGas::System UserSystemDustyGasService::buildSystem() {
 
   info() << "Build dusty gas system";
 
-  Arcane::StringUniqueArray species_names;
+  // Arcane::StringUniqueArray species_names;
+  
   // Add the different dust species
   const Arcane::Integer nb_dust_species =
       options()->dustFlow().dustSpecies.size();
@@ -46,7 +47,7 @@ DustyGas::System UserSystemDustyGasService::buildSystem() {
     const Arcane::String name = options()->dustFlow().dustSpecies[i];
     DustSpeciesBuilder species = factory.newDustSpecies(name);
     dust << species;
-    species_names.add(name);
+    // species_names.add(name);
   }
 
   return system.entity();

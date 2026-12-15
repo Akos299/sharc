@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+
+<service name="ExpressionDustyGas" version="1.0" type="caseoption">
+  <description>Service Expression dusty-gas</description>
+  <interface name="IInitialConditionDustyGas" />
+  
+  <options>
+    <simple name="property" type="string" />
+    <service-instance name="condition-dusty-gas" type="IFunctionR3vR1"/>
+  </options>
+</service>
