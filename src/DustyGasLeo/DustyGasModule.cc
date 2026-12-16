@@ -165,6 +165,27 @@ void DustyGasModule::_doConsToPrimGas(){
 */
 void DustyGasModule::_doConsToPrimDust(){
   info() << "[Dust] conversion from conservative state to primitive state";
+
+  DustyGas::DustFlow dust = system().dustFlow();
+
+  auto rho_dust = Law::values<DustyGas::Density>(domain(), dust.dustSpecies());
+  
+  auto mom_dust_x = Law::values<DustyGas::MomentumX>(domain(), dust.dustSpecies());
+  auto mom_dust_y = Law::values<DustyGas::MomentumY>(domain(), dust.dustSpecies());
+  auto mom_dust_z = Law::values<DustyGas::MomentumZ>(domain(), dust.dustSpecies());
+
+  auto vel_dust_x = Law::values<DustyGas::VelocityX>(domain(), dust.dustSpecies());
+  auto vel_dust_y = Law::values<DustyGas::VelocityY>(domain(), dust.dustSpecies());
+  auto vel_dust_z = Law::values<DustyGas::VelocityZ>(domain(), dust.dustSpecies());
+
+  ENUMERATE_DUSTSPECIES(ispecies, dust.dustSpecies()){
+    ENUMERATE_CELL(icell, ownCells()){
+      vel_dust_x[ispecies][icell] = mom_dust_x[ispecies][icell] / rho_dust[ispecies][icell];
+      vel_dust_y[ispecies][icell] = mom_dust_y[ispecies][icell] / rho_dust[ispecies][icell];
+      vel_dust_z[ispecies][icell] = mom_dust_z[ispecies][icell] / rho_dust[ispecies][icell];
+    }
+  }
+
 }
 
 
