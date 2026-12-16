@@ -153,13 +153,10 @@ void DustyGasModule::_doConsToPrimGas(){
     auto kin_energy = 0.5 * rho_gas[icell] * (vel_x*vel_x + vel_y*vel_y + vel_z*vel_z);
     Real pressure = (gamma_gas -1.0)*(total_energy[icell] - kin_energy);
     press_gas [icell] = pressure;
-    
+
     cs_gas[icell] = sqrt((gamma_gas*pressure)/rho_gas[icell]);
 
   }
-
-
-
 
 }
 
@@ -197,6 +194,33 @@ void DustyGasModule::_doConsToPrimDust(){
 /**
 *
 */
+
+void DustyGasModule::_computeNormalVelocity(Real& normal_velocity, const Real u, const Real v, const Real w, const Real3& normal_vector){
+  info() << "Compute face's normal velocity";
+
+  normal_velocity = (u*normal_vector[0] + v*normal_vector[1] + w*normal_vector[2]);
+
+}
+
+
+
+/**
+*
+*/
+void DustyGasModule::_computeGasNormalFlux(Real& f_rho, Real& f_mom_x, Real& f_mom_y, Real& f_mom_z, Real& f_E, const Real rho, const Real mom_x, const Real mom_y, const Real mom_z, const Real E_tot, const Real press, const Real vel_normal, const Real3& normal_vector ){
+  info() << "Compute Normal flux";
+  f_rho = rho * vel_normal;
+  f_mom_x = mom_x * vel_normal + press * normal_vector[0];
+  f_mom_y = mom_y * vel_normal + press * normal_vector[1];
+  f_mom_z = mom_z * vel_normal + press * normal_vector[2];
+  f_E     = (E_tot + press) * vel_normal;
+}
+
+
+
+/**
+*
+*/
 void DustyGasModule::_initGeometry(){
 
   IAppServiceMng* app_service_mng = IAppServiceMng::instance(subDomain()->serviceMng());
@@ -224,6 +248,11 @@ void DustyGasModule::_initGeometry(){
                                        IGeometryProperty::PNormal,
                                        IGeometryProperty::PVariable);
   _forceUpdateGeometry();
+
+  m_cells = allCells();
+  m_internal_faces = allFaces().innerFaceGroup();
+  m_boundary_faces = allFaces().outerFaceGroup();
+  m_faces = allFaces();
 }
 
 
@@ -309,13 +338,178 @@ void DustyGasModule::_initRegisterDomainProperties(){
     for(Arcane::Integer i = 0; i < options()->initialConditionDustyGas.size(); ++i) {
         options()->initialConditionDustyGas[i]->init(system(),domain());
     }
-
-
-
-
 }
 
 
+/**
+*
+*/
+ void DustyGasModule::_riemannPrepareGas(){
+  // CoefficientArrayT constructor:  CoefficientArrayT(FaceGroup face_group, ItemGroupT<T> item_group);
+
+
+  m_cell_riemann_fluxes_gas = std::make_shared<CoefficientArrayT<Cell>>(m_faces, m_cells);
+  m_face_riemann_fluxes_gas = std::make_shared<CoefficientArrayT<Face>>(m_faces, m_boundary_faces);
+
+  // prepare stencils
+  SharedArray<std::pair<ItemGroup, Integer>> c_stencil_sizes(2);
+  c_stencil_sizes[0].first  = m_internal_faces;
+  c_stencil_sizes[0].second = 2;
+  c_stencil_sizes[1].first  = m_boundary_faces;
+  c_stencil_sizes[1].second = 1;
+
+  SharedArray<std::pair<ItemGroup, Integer> > f_stencil_sizes(2);
+  f_stencil_sizes[0].first  = m_internal_faces;
+  f_stencil_sizes[0].second = 0;
+  f_stencil_sizes[1].first  = m_boundary_faces;
+  f_stencil_sizes[1].second = 1;
+
+  // allocate memory to store stencil sizes, coefficients and compute positions offsets for each face w.r.t the associated stencil size
+  m_face_riemann_fluxes_gas.get()->init(f_stencil_sizes);
+  m_cell_riemann_fluxes_gas.get()->init(c_stencil_sizes);
+
+  // registered local back and front cells ids for each faces
+  ENUMERATE_FACE(iF, m_internal_faces){
+    const Face& F = *iF;
+
+    ArrayView<Integer> stencil_F = m_cell_riemann_fluxes_gas.get()->stencilLocalId(F);
+    stencil_F[0] = F.backCell().localId();
+    stencil_F[1] = F.frontCell().localId();
+  }
+
+  ENUMERATE_FACE(iF, m_boundary_faces){
+    const Face& F= *iF;
+    ArrayView<Integer> c_stencil_F = m_cell_riemann_fluxes_gas.get()->stencilLocalId(F);
+    ArrayView<Integer> f_stencil_F = m_face_riemann_fluxes_gas.get()->stencilLocalId(F);
+
+    c_stencil_F[0] = F.boundaryCell().localId();
+    f_stencil_F[0] = F.localId();
+  }
+ }
+
+
+/**
+*
+*/
+
+void DustyGasModule::_hllRiemannSolver(){
+
+  _doConsToPrimGas();
+  _riemannPrepareGas();
+
+  DustyGas::GasFlow gas = system().gasFlow();
+
+  auto rho_gas = Law::values<DustyGas::Density>(domain(), gas);
+
+  auto mom_gas_x = Law::values<DustyGas::MomentumX>(domain(), gas);
+  auto mom_gas_y = Law::values<DustyGas::MomentumY>(domain(), gas);
+  auto mom_gas_z = Law::values<DustyGas::MomentumZ>(domain(), gas);
+
+  auto total_energy = Law::values<DustyGas::TotalEnergy>(domain(), gas);
+
+  auto vel_gas_x = Law::values<DustyGas::VelocityX>(domain(), gas);
+  auto vel_gas_y = Law::values<DustyGas::VelocityY>(domain(), gas);
+  auto vel_gas_z = Law::values<DustyGas::VelocityZ>(domain(), gas);
+  
+  auto press_gas = Law::values<DustyGas::GasPressure>(domain(), gas); 
+  auto cs_gas  = Law::values<DustyGas::SoundSpeed>(domain(), gas);
+
+
+
+  // Retrieve geometrical properties
+  ArcGeoSim::AppService<IGeometryMng> geometry_mng;
+  const IGeometryMng::Real3Variable& f_centers = geometry_mng->getReal3VariableProperty(m_faces, IGeometryProperty::PCenter);
+  const IGeometryMng::Real3Variable& f_normals = geometry_mng->getReal3VariableProperty(m_faces, IGeometryProperty::PNormal);
+
+  const IGeometryMng::RealVariable& face_areas = geometry_mng->getRealVariableProperty(m_faces, IGeometryProperty::PMeasure);
+  /** Process internal faces */
+  ENUMERATE_FACE(iF, m_internal_faces){
+    const Face& F = *iF;
+
+    const Cell& back_cell = F.backCell();
+    const Cell& front_cell = F.frontCell();
+
+    const Real3& nF = f_normals[F];
+    
+
+    // compute normal velocities
+
+    Real n_vel_back = 0.0 , n_vel_front = 0.0;
+    _computeNormalVelocity(n_vel_back, vel_gas_x[back_cell], vel_gas_y[back_cell], vel_gas_z[back_cell], nF);
+    _computeNormalVelocity(n_vel_front, vel_gas_x[front_cell], vel_gas_y[front_cell], vel_gas_z[front_cell], nF);
+
+    // Estimate wave speeds (Davis estimation. Give ref. to E.Toro)
+    const Real S_back = math::min(n_vel_back - cs_gas[back_cell], n_vel_front - cs_gas[back_cell]);
+    const Real S_front = math::max(n_vel_back + cs_gas[back_cell], n_vel_front + cs_gas[back_cell]);
+
+    // compute physical fluxes
+    const Real F_rho_back = rho_gas[back_cell]*n_vel_back;
+    const Real F_rho_front = rho_gas[front_cell]*n_vel_front;
+    
+    const Real F_momX_back = mom_gas_x[back_cell]*n_vel_back + press_gas[back_cell]*nF[0];
+    const Real F_momX_front = mom_gas_x[front_cell]*n_vel_front + press_gas[front_cell]*nF[0];
+    
+    const Real F_momY_back =  mom_gas_y[back_cell]*n_vel_back + press_gas[back_cell]*   nF[1];
+    const Real F_momY_front = mom_gas_y[front_cell]*n_vel_front + press_gas[front_cell]*nF[1];
+
+    const Real F_momZ_back =  mom_gas_z[back_cell]*n_vel_back + press_gas[back_cell]*   nF[2];
+    const Real F_momZ_front = mom_gas_z[front_cell]*n_vel_front + press_gas[front_cell]*nF[2];
+
+    const Real F_Etot_back = (total_energy[back_cell] + press_gas[back_cell]) * n_vel_back;
+    const Real F_Etot_front = (total_energy[front_cell] + press_gas[front_cell]) * n_vel_front;
+
+
+    Real Fhll_rho = 0.0, Fhll_mom_x = 0.0, Fhll_mom_y = 0.0, Fhll_mom_z = 0.0, Fhll_etot = 0.0; 
+
+    // HLL flux per unit area
+
+    if(S_back  >= 0.0)
+    {
+      Fhll_rho = F_rho_back;
+      Fhll_mom_x = F_momX_back;
+      Fhll_mom_y = F_momY_back;
+      Fhll_mom_z = F_momZ_back;
+      Fhll_etot = F_Etot_back;
+    }
+
+    else if(S_front <= 0.0)
+    {
+      Fhll_rho =    F_rho_front;
+      Fhll_mom_x = F_momX_front;
+      Fhll_mom_y = F_momY_front;
+      Fhll_mom_z = F_momZ_front;
+      Fhll_etot  = F_Etot_front;
+    }
+
+    else /* S_back < 0.0 && 0.0 < S_front */ 
+    {
+      const auto den = 1.0/(S_front - S_back);
+      Fhll_rho = (F_rho_back * S_front - F_rho_front * S_back + S_back*S_front*(rho_gas[front_cell] - rho_gas[back_cell])) * den;
+      Fhll_mom_x = (F_momX_back * S_front - F_momX_front * S_back + S_back*S_front*(mom_gas_x[front_cell] - mom_gas_x[back_cell])) * den;
+      Fhll_mom_y = (F_momY_back * S_front - F_momY_front * S_back + S_back*S_front*(mom_gas_y[front_cell] - mom_gas_y[back_cell])) * den;;
+      Fhll_mom_z = (F_momZ_back * S_front - F_momZ_front * S_back + S_back*S_front*(mom_gas_z[front_cell] - mom_gas_z[back_cell])) * den;
+      Fhll_etot = (F_Etot_back * S_front - F_Etot_front * S_back + S_back*S_front*(total_energy[front_cell] - total_energy[back_cell])) * den;;
+    }
+
+    // HLL flux on the surface
+    Fhll_rho   *= face_areas[F];  
+    Fhll_mom_x *= face_areas[F];
+    Fhll_mom_y *= face_areas[F];
+    Fhll_mom_z *= face_areas[F];
+    Fhll_etot  *= face_areas[F];
+
+
+    /** TODO: save flux in coefficientArrayT container.
+    * Per face for need to save 2 (back and front) * 5 (number of conservative state components).
+    * Move this into an extern service with a comman interface shared by different riemann solvers.  
+    */
+
+  }
+
+  /** Process boundary faces: depend on the boundary type */
+
+
+}
 
 
 

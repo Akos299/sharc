@@ -19,6 +19,7 @@
 
 
 #include "ArcGeoSim/Numerics/ArcNumTools/ArcNumTools.h"
+#include "ArcGeoSim/Numerics/DiscreteOperator/CoefficientArray.h"
 
 
 #include "PhysicalSystemDustyGas/IPhysicalSystemDustyGas.h"
@@ -64,12 +65,16 @@ private:
   /** NEXT STEPS (NO SPATIAL RECONSTRUCTION)*/
   void _doConsToPrimGas();
   void _doConsToPrimDust();
-  void _computeGasSoundSpeed();
+  void _computeNormalVelocity(Real& normal_velocty, const Real u, const Real v, const Real w, const Real3& normal_vector);
+  void _computeGasNormalFlux(Real& f_rho, Real& f_mom_x, Real& f_mom_y, Real& f_mom_z, Real& f_E, const Real rho, const Real mom_x, const Real mom_y, const Real mom_z, const Real E, const Real press, const Real vel_normal, const Real3& normal_vector );
   void _computeCFL();
-  void _computegradient(); // remember to add an enum to choose between several avilable slope limiters.
+  void _computeGradient(); // remember to add an enum to choose between several avilable slope limiters.
   void _hllcRiemannSolver();
   void _hllRiemannSolver();
   void _huangBaiSolver();
+  void _riemannPrepareGas();
+
+
 
 
 private:
@@ -77,6 +82,18 @@ private:
   Integer m_numberOfDustSpecies;
   ArcGeoSim::AppService<IVariableManagerDustyGas> m_cell_folder;
   ArcNum::Domain<ArcNum::ContainerKind::Variable, ArcNum::ItemKind::Cell> m_domain;
+
+private:
+  FaceGroup m_faces;
+  FaceGroup m_internal_faces;
+  FaceGroup m_boundary_faces;
+  CellGroup m_cells;
+
+  std::shared_ptr<CoefficientArrayT<Face>> m_face_riemann_fluxes_gas;
+  std::map<Integer,std::shared_ptr<CoefficientArrayT<Face>>> m_face_riemann_fluxes_dust;
+
+  std::shared_ptr<CoefficientArrayT<Cell>> m_cell_riemann_fluxes_gas;
+  std::map<Integer,std::shared_ptr<CoefficientArrayT<Cell>>> m_cell_riemann_fluxes_dust;
 
 private:
   Runner m_runner;
