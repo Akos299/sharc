@@ -84,7 +84,7 @@ void ConstantDustyGasService::_evaluate(DustyGas::System &system,
   info() << "*********************** CHECK PATH constant[Dusty-Gas] Law  "
             "***********************";
 
-  m_property = ArcRes::XPath::scalarRealProperty(system, options()->property());
+  m_property = DustyGas::XPath::scalarRealProperty(system, options()->property());
 
   // Variable container for the current property
   auto variable = Law::values(domain, m_property);

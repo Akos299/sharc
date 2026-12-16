@@ -103,9 +103,69 @@ void DustyGasModule::iterateProperties() {
     subDomain()->timeLoopMng()->stopComputeLoop(true);
   }
 
+  _doConsToPrimGas();
+  _doConsToPrimDust();
+
 }
 
 
+/**
+*
+*/
+void DustyGasModule::_doConsToPrimGas(){
+  info() << "[Gas] conversion from conservative state to primitive state";
+  DustyGas::GasFlow gas = system().gasFlow();
+
+  auto rho_gas = Law::values<DustyGas::Density>(domain(), gas);
+
+  auto mom_gas_x = Law::values<DustyGas::MomentumX>(domain(), gas);
+  auto mom_gas_y = Law::values<DustyGas::MomentumY>(domain(), gas);
+  auto mom_gas_z = Law::values<DustyGas::MomentumZ>(domain(), gas);
+
+  auto total_energy = Law::values<DustyGas::TotalEnergy>(domain(), gas);
+
+  auto vel_gas_x = Law::values<DustyGas::VelocityX>(domain(), gas);
+  auto vel_gas_y = Law::values<DustyGas::VelocityY>(domain(), gas);
+  auto vel_gas_z = Law::values<DustyGas::VelocityZ>(domain(), gas);
+  
+  auto press_gas = Law::values<DustyGas::GasPressure>(domain(), gas); 
+  const Arcane::Real gamma_gas = options()->gammaGas();
+
+  if(gamma_gas <= 1.0)
+    fatal() << "Gas adiabatic index is expected to be be greater than 1.0, but has value : " << gamma_gas;
+
+  ENUMERATE_CELL(icell, ownCells()){
+    // info() <<"rho :[" <<  icell->localId()<< "] = " << rho_gas[icell];
+    // info() <<"momX :[" << (*icell).localId() << "] = " << mom_gas_x[icell];
+    // info() <<"momY :[" << (*icell).localId() << "] = " << mom_gas_y[icell];
+    // info() <<"momZ :[" << (*icell).localId() << "] = " << mom_gas_z[icell];
+    
+    auto vel_x = mom_gas_x[icell]/rho_gas[icell];
+    auto vel_y = mom_gas_y[icell]/rho_gas[icell];
+    auto vel_z = mom_gas_z[icell]/rho_gas[icell];
+
+    vel_gas_x[icell] = vel_x;
+    vel_gas_y[icell] = vel_y;
+    vel_gas_z[icell] = vel_z;
+
+    auto kin_energy = 0.5 * rho_gas[icell] * (vel_x*vel_x + vel_y*vel_y + vel_z*vel_z);
+    press_gas [icell] = (gamma_gas -1.0)*(total_energy[icell] - kin_energy);
+
+  }
+
+
+
+
+}
+
+
+
+/**
+*
+*/
+void DustyGasModule::_doConsToPrimDust(){
+  info() << "[Dust] conversion from conservative state to primitive state";
+}
 
 
 /**
@@ -169,8 +229,6 @@ void DustyGasModule::_initRegisterDomainProperties(){
   m_domain.init(domain().key(), domain().support());
 
 
-
-
   // registered entities properties into the folder.
   // this is reauired if not any access to the folder based on missing property will fail.
 
@@ -200,15 +258,6 @@ void DustyGasModule::_initRegisterDomainProperties(){
 
   // dustFlow
   domain().addVariable(DustyGas::Density(dustFlow));
-
-  domain().addVariable(DustyGas::VelocityX(dustFlow));
-  domain().addVariable(DustyGas::VelocityY(dustFlow));
-  domain().addVariable(DustyGas::VelocityZ(dustFlow));
-
-  domain().addVariable(DustyGas::MomentumX(dustFlow));
-  domain().addVariable(DustyGas::MomentumY(dustFlow));
-  domain().addVariable(DustyGas::MomentumZ(dustFlow));
-
   domain().addVariable(DustyGas::DustRatio(dustFlow));
 
   // species
@@ -228,6 +277,14 @@ void DustyGasModule::_initRegisterDomainProperties(){
     domain().addVariable(DustyGas::StoppingTime(ispecies));
   }
 
+  //
+      info() << "initialize domain properties for dusty-gas model";
+
+    for(Arcane::Integer i = 0; i < options()->initialConditionDustyGas.size(); ++i) {
+        options()->initialConditionDustyGas[i]->init(system(),domain());
+    }
+
+
 
 
 }
@@ -242,6 +299,7 @@ void DustyGasModule::_initRegisterDomainProperties(){
 */
 void DustyGasModule::_initCellVariableManagerFolder(){
 
+  /*
   // An array to gather all densities values (gas and dust species included)
   UniqueArray<Arcane::Real> DensitiesValue;
   DensitiesValue.add(options()->initialCondition().gasDensity());
@@ -268,6 +326,8 @@ void DustyGasModule::_initCellVariableManagerFolder(){
       DensityAccessorsValuesOnCell[_offset + id_species][icell] =  DensitiesValue[_offset + id_species];
     }
   }
+
+  */
 }
 
 
@@ -289,51 +349,51 @@ void DustyGasModule::setDefaultRunner(){
 
 
 
-/**
-*
-*/
-void DustyGasModule::_initCellVariableManagerFolderAccelerator(){
+// /**
+// * Incompatible arguments for the viewIn. Need to process property by property
+// */
+// void DustyGasModule::_initCellVariableManagerFolderAccelerator(){
 
-  // create a queue
-  auto queue = makeQueue(m_runner);
-  // create a command that will be submitted in the created queue. Then be executed on the device to which the queue is attached to.
-  auto command = makeCommand(queue);
+//   // create a queue
+//   auto queue = makeQueue(m_runner);
+//   // create a command that will be submitted in the created queue. Then be executed on the device to which the queue is attached to.
+//   auto command = makeCommand(queue);
 
-  // An array to gather all densities values (gas and dust species included)
-  UniqueArray<Arcane::Real> DensitiesValue;
-  DensitiesValue.add(options()->initialCondition().gasDensity());
+//   // An array to gather all densities values (gas and dust species included)
+//   UniqueArray<Arcane::Real> DensitiesValue;
+//   DensitiesValue.add(options()->initialCondition().gasDensity());
 
-  // An array to gather all densities properties (gas and dust species included)
-  UniqueArray<Gump::ScalarRealProperty> DensitiesProperty;
-  DensitiesProperty.add(DustyGas::XPath::scalarRealProperty(system(), "[GasFlow]gasFluid::Density"));
+//   // An array to gather all densities properties (gas and dust species included)
+//   UniqueArray<Gump::ScalarRealProperty> DensitiesProperty;
+//   DensitiesProperty.add(DustyGas::XPath::scalarRealProperty(system(), "[GasFlow]gasFluid::Density"));
 
-  // An array to gather all denisty values on mesh cells for both gas and dust-species 
-  UniqueArray<Arcane::MeshVariableScalarRefT<Cell,Arcane::Real>> DensityAccessorsValuesOnCell;
-  DensityAccessorsValuesOnCell.add(Law::values(domain(), DensitiesProperty[0]));
-
-
-  Int32 _offset = 1;
-  for(Int32 id_species = 0; id_species < system().numberOfDustSpecies(); id_species++){
-    DensitiesValue.add(options()->initialCondition().dustDensity[id_species].value());
-    DensitiesProperty.add(DustyGas::XPath::scalarRealProperty(system(), "[DustSpecies]" + system().dustFlow().dustSpecies(id_species).name() + "::Density"));
-    DensityAccessorsValuesOnCell.add(Law::values(domain(), DensitiesProperty[_offset + id_species]));
-  }
-
-  // auto inoutDensities = DensitiesValue.span();
-  auto inDensities = Arcane::Accelerator::inView(command, DensitiesValue);
-  auto inOutDensityAccessorsValuesOnCell = DensityAccessorsValuesOnCell.span();
-  Int32 nbDustSpecies = system().numberOfDustSpecies();
-  auto cell_group = allCells();
+//   // An array to gather all denisty values on mesh cells for both gas and dust-species 
+//   UniqueArray<Arcane::MeshVariableScalarRefT<Cell,Arcane::Real>> DensityAccessorsValuesOnCell;
+//   DensityAccessorsValuesOnCell.add(Law::values(domain(), DensitiesProperty[0]));
 
 
-  command<< RUNCOMMAND_ENUMERATE(Cell, icell, cell_group){
-      inOutDensityAccessorsValuesOnCell[0][icell]= inDensities[0];
-      for(int id_species = 0; id_species < system().numberOfDustSpecies(); id_species++){
-      inOutDensityAccessorsValuesOnCell[_offset + id_species][icell] =  inDensities[_offset + id_species];
-    }
-  };
+//   Int32 _offset = 1;
+//   for(Int32 id_species = 0; id_species < system().numberOfDustSpecies(); id_species++){
+//     DensitiesValue.add(options()->initialCondition().dustDensity[id_species].value());
+//     DensitiesProperty.add(DustyGas::XPath::scalarRealProperty(system(), "[DustSpecies]" + system().dustFlow().dustSpecies(id_species).name() + "::Density"));
+//     DensityAccessorsValuesOnCell.add(Law::values(domain(), DensitiesProperty[_offset + id_species]));
+//   }
 
-}
+//   // auto inoutDensities = DensitiesValue.span();
+//   auto inDensities = Arcane::Accelerator::viewIn(command, DensitiesValue.span());
+//   auto OutDensityAccessorsValuesOnCell = Arcane::Accelerator::viewOut(command, DensityAccessorsValuesOnCell.view());
+//   Int32 nbDustSpecies = system().numberOfDustSpecies();
+//   auto cell_group = allCells();
+
+
+//   command<< RUNCOMMAND_ENUMERATE(Cell, icell, cell_group){
+//       OutDensityAccessorsValuesOnCell[0][icell]= inDensities[0];
+//       for(int id_species = 0; id_species < system().numberOfDustSpecies(); id_species++){
+//       OutDensityAccessorsValuesOnCell[_offset + id_species][icell] =  inDensities[_offset + id_species];
+//     }
+//   };
+
+// }
 
 
 // Register the module

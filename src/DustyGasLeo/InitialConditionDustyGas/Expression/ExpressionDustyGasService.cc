@@ -42,7 +42,7 @@ private:
 /*---------------------------------------------------------------------------*/
 
 void
-ExpressionService::
+ExpressionDustyGasService::
 init(DustyGas::System& system, Law::VariableCellFolder& domain)
 {
   _evaluate(system, domain);
@@ -51,7 +51,7 @@ init(DustyGas::System& system, Law::VariableCellFolder& domain)
 /*---------------------------------------------------------------------------*/
 
 void 
-ExpressionService::
+ExpressionDustyGasService::
 revaluate(DustyGas::System& system, Law::VariableCellFolder& domain)
 {
   _evaluate(system, domain) ;
@@ -60,7 +60,7 @@ revaluate(DustyGas::System& system, Law::VariableCellFolder& domain)
 /*---------------------------------------------------------------------------*/
 
 void 
-ExpressionService::
+ExpressionDustyGasService::
 _evaluate(DustyGas::System& system, Law::VariableCellFolder& domain){
   ArcGeoSim::AppService<IGeometryMng> geometryMng ;
 

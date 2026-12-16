@@ -26,7 +26,7 @@
     <options>
         <!-- <service-instance name="geometry" type="IGeometryMng">
         </service-instance> -->
-
+<!-- 
         <complex name="initial-condition" type="DustyGasInitialCondition">
             <description> Initial condition for DustyGas</description>
             <simple name="gas-density" type="real"/>
@@ -36,6 +36,12 @@
             </complex>
            
             
-        </complex>
+        </complex> -->
+
+        <service-instance name="initial-condition-dusty-gas" type="IInitialConditionDustyGas" minOccurs="1" maxOccurs="unbounded" />
+        <service-instance name="law" type="ILawConfiguratorDustyGas" minOccurs="0" maxOccurs="unbounded" />
+
+        <simple name="gamma-gas" type="real" required="true" default="1.4" />
+
     </options>
 </module>
