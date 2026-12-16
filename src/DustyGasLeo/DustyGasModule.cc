@@ -129,6 +129,8 @@ void DustyGasModule::_doConsToPrimGas(){
   auto vel_gas_z = Law::values<DustyGas::VelocityZ>(domain(), gas);
   
   auto press_gas = Law::values<DustyGas::GasPressure>(domain(), gas); 
+  auto cs_gas  = Law::values<DustyGas::SoundSpeed>(domain(), gas);
+
   const Arcane::Real gamma_gas = options()->gammaGas();
 
   if(gamma_gas <= 1.0)
@@ -149,7 +151,10 @@ void DustyGasModule::_doConsToPrimGas(){
     vel_gas_z[icell] = vel_z;
 
     auto kin_energy = 0.5 * rho_gas[icell] * (vel_x*vel_x + vel_y*vel_y + vel_z*vel_z);
-    press_gas [icell] = (gamma_gas -1.0)*(total_energy[icell] - kin_energy);
+    Real pressure = (gamma_gas -1.0)*(total_energy[icell] - kin_energy);
+    press_gas [icell] = pressure;
+    
+    cs_gas[icell] = sqrt((gamma_gas*pressure)/rho_gas[icell]);
 
   }
 
