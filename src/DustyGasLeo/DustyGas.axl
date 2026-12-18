@@ -38,10 +38,16 @@
             
         </complex> -->
 
+
         <service-instance name="initial-condition-dusty-gas" type="IInitialConditionDustyGas" minOccurs="1" maxOccurs="unbounded" />
         <service-instance name="law" type="ILawConfiguratorDustyGas" minOccurs="0" maxOccurs="unbounded" />
 
         <simple name="gamma-gas" type="real" required="true" default="1.4" />
+        <simple name="gasCFL" type="real" required="true" default="0.5" />
+        <simple name="dustCFL" type="real" required="true" default="0.8" />
+
+        <service-instance name="group-creator" type="IGroupCreator" default="StandardGroupCreator" />
+
 
     </options>
 </module>

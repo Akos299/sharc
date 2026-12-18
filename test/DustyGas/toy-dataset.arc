@@ -62,7 +62,7 @@
         <initial-condition-dusty-gas name="ConstantDustyGas">
             <property>[GasFlow]gasFluid::MomentumX</property>
             <condition-dusty-gas>
-                <value> 0.0</value>
+                <value> 0.2</value>
             </condition-dusty-gas>
         </initial-condition-dusty-gas>
 
@@ -83,7 +83,7 @@
         <initial-condition-dusty-gas name="ConstantDustyGas">
             <property>[GasFlow]gasFluid::TotalEnergy</property>
             <condition-dusty-gas>
-                <value> 0.0</value>
+                <value> 1.0</value>
             </condition-dusty-gas>
         </initial-condition-dusty-gas>
 

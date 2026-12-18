@@ -83,9 +83,12 @@ void DustyGasModule::init() {
   }
 
   _initGeometry();
+  _initGroup();
   _initRegisterDomainProperties();
   _initCellVariableManagerFolder();
 
+
+  // save snapshot of the folder with its variables at the start of new timestep, DO domainT0 = Domain();
 }
 
 
@@ -103,8 +106,22 @@ void DustyGasModule::iterateProperties() {
     subDomain()->timeLoopMng()->stopComputeLoop(true);
   }
 
+  // save a snapshot of the folder with its 
+
+  // Cons to Prim conversion
   _doConsToPrimGas();
-  _doConsToPrimDust();
+  // _doConsToPrimDust();
+
+  // Compute timestep
+  _computeCFLGas(m_globalTimeStep);
+
+  // Compute Riemann fluxes at cells interfaces
+  _hllRiemannSolver(); 
+
+  // compute fluxes contributions within each cell
+
+  // updated  conservative states
+
 
 }
 
@@ -155,7 +172,6 @@ void DustyGasModule::_doConsToPrimGas(){
     press_gas [icell] = pressure;
 
     cs_gas[icell] = sqrt((gamma_gas*pressure)/rho_gas[icell]);
-
   }
 
 }
@@ -191,12 +207,83 @@ void DustyGasModule::_doConsToPrimDust(){
 }
 
 
+
+/**
+*
+*/
+void DustyGasModule::_computeCFLGas(Real& dt){
+  info() << "[Gas] compute time step ";
+
+  DustyGas::GasFlow gas = system().gasFlow();
+
+
+  auto vel_gas_x = Law::values<DustyGas::VelocityX>(domain(), gas);
+  auto vel_gas_y = Law::values<DustyGas::VelocityY>(domain(), gas);
+  auto vel_gas_z = Law::values<DustyGas::VelocityZ>(domain(), gas);
+  auto cs_gas  = Law::values<DustyGas::SoundSpeed>(domain(), gas);
+
+
+  // Retrieve geometrical properties
+  ArcGeoSim::AppService<IGeometryMng> geometry_mng;
+  const IGeometryMng::Real3Variable& f_normals = geometry_mng->getReal3VariableProperty(m_faces, IGeometryProperty::PNormal);
+
+  
+  const IGeometryMng::RealVariable& cell_volumes = geometry_mng->getRealVariableProperty(m_cells, IGeometryProperty::PMeasure);
+  const IGeometryMng::RealVariable& face_areas = geometry_mng->getRealVariableProperty(m_faces, IGeometryProperty::PMeasure);
+
+
+  // subdomain dt
+  Real new_dt = FloatInfo < Real >::maxValue();
+ 
+
+  Real cfl = options()->gasCFL();
+
+  ENUMERATE_CELL(icell, ownCells()){
+    const Cell& _cell_ = *icell;
+    Real volume = cell_volumes[_cell_];
+    Real cell_dt = 0.0;
+
+    ENUMERATE_FACE(iF, _cell_.faces()){
+      const Face& _face_ = *iF;
+      const Real3& nF = f_normals[_face_];
+      Real vel_n = 0.0;
+      _computeNormalVelocity(vel_n, vel_gas_x[icell], vel_gas_y[icell], vel_gas_z[icell], nF);
+      cell_dt = cell_dt +  face_areas[_face_] * ( cs_gas[icell] + math::abs(vel_n));
+    }
+
+    // // make the assumption that denominator is non-zero
+
+    cell_dt = (cfl * volume) / cell_dt;
+    new_dt = math::min(new_dt, cell_dt);
+  }
+
+  // Global dt
+  dt = cfl*parallelMng()->reduce(Parallel::ReduceMin, new_dt);
+}
+
+
+
+/**
+*
+*/
+void DustyGasModule::_computeCFLDust(Real& dt){
+  info() << "[Dust] compute time step ";
+
+}
+
+
+
+
+
+
+
+
 /**
 *
 */
 
 void DustyGasModule::_computeNormalVelocity(Real& normal_velocity, const Real u, const Real v, const Real w, const Real3& normal_vector){
-  info() << "Compute face's normal velocity";
+  // info() << "Compute face's normal velocity";
 
   normal_velocity = (u*normal_vector[0] + v*normal_vector[1] + w*normal_vector[2]);
 
@@ -247,16 +334,14 @@ void DustyGasModule::_initGeometry(){
   geometry_mng->addItemGroupProperty(allFaces(),
                                        IGeometryProperty::PNormal,
                                        IGeometryProperty::PVariable);
-  _forceUpdateGeometry();
+  // _forceUpdateGeometry();
+  info() << "force update of geometric properties";
 
-  m_cells = allCells();
-  m_internal_faces = allFaces().innerFaceGroup();
-  m_boundary_faces = allFaces().outerFaceGroup();
-  m_faces = allFaces();
+  IGeometryPolicy* geometry_policy = new ManualUpdateGeometryPolicy;
+  geometry_mng->update(mesh(), geometry_policy);
+  delete geometry_policy;
+
 }
-
-
-
 
 
 /**
@@ -272,7 +357,21 @@ void DustyGasModule::_forceUpdateGeometry(){
 
 
 
+/**
+*
+*/
+void DustyGasModule::_initGroup(){
+  auto groupCreator(options() -> groupCreator()) ;
+  groupCreator -> init() ;
+  groupCreator -> prepare() ;
+  groupCreator -> apply() ;
 
+
+  m_cells = allCells();
+  m_internal_faces = allFaces().innerFaceGroup();
+  m_boundary_faces = allFaces().outerFaceGroup();
+  m_faces = allFaces();
+}
 
 /**
 *
@@ -345,11 +444,28 @@ void DustyGasModule::_initRegisterDomainProperties(){
 *
 */
  void DustyGasModule::_riemannPrepareGas(){
+  info() << "[gas] prepare coefficient array to store fluxes at cell faces.";
   // CoefficientArrayT constructor:  CoefficientArrayT(FaceGroup face_group, ItemGroupT<T> item_group);
 
 
-  m_cell_riemann_fluxes_gas = std::make_shared<CoefficientArrayT<Cell>>(m_faces, m_cells);
-  m_face_riemann_fluxes_gas = std::make_shared<CoefficientArrayT<Face>>(m_faces, m_boundary_faces);
+  m_cell_riemann_fluxes_rho_gas = std::make_shared<CoefficientArrayT<Cell>>(m_faces, m_cells);
+  // m_face_riemann_fluxes_rho_gas = std::make_shared<CoefficientArrayT<Face>>(allFaces(), allFaces().outerFaceGroup());
+
+
+  m_cell_riemann_fluxes_momX_gas = std::make_shared<CoefficientArrayT<Cell>>(m_faces, m_cells);
+  // m_face_riemann_fluxes_momX_gas = std::make_shared<CoefficientArrayT<Face>>(m_faces, m_boundary_faces);
+
+
+  m_cell_riemann_fluxes_momY_gas = std::make_shared<CoefficientArrayT<Cell>>(m_faces, m_cells);
+  // m_face_riemann_fluxes_momY_gas = std::make_shared<CoefficientArrayT<Face>>(m_faces, m_boundary_faces);
+
+
+  m_cell_riemann_fluxes_momZ_gas = std::make_shared<CoefficientArrayT<Cell>>(m_faces, m_cells);
+  // m_face_riemann_fluxes_momZ_gas = std::make_shared<CoefficientArrayT<Face>>(m_faces, m_boundary_faces);
+
+
+  m_cell_riemann_fluxes_Etot_gas = std::make_shared<CoefficientArrayT<Cell>>(m_faces, m_cells);
+  // m_face_riemann_fluxes_Etot_gas = std::make_shared<CoefficientArrayT<Face>>(m_faces, m_boundary_faces);
 
   // prepare stencils
   SharedArray<std::pair<ItemGroup, Integer>> c_stencil_sizes(2);
@@ -358,33 +474,85 @@ void DustyGasModule::_initRegisterDomainProperties(){
   c_stencil_sizes[1].first  = m_boundary_faces;
   c_stencil_sizes[1].second = 1;
 
-  SharedArray<std::pair<ItemGroup, Integer> > f_stencil_sizes(2);
-  f_stencil_sizes[0].first  = m_internal_faces;
-  f_stencil_sizes[0].second = 0;
-  f_stencil_sizes[1].first  = m_boundary_faces;
-  f_stencil_sizes[1].second = 1;
+  // SharedArray<std::pair<ItemGroup, Integer> > f_stencil_sizes(2);
+  // f_stencil_sizes[0].first  = m_internal_faces;
+  // f_stencil_sizes[0].second = 0;
+  // f_stencil_sizes[1].first  = m_boundary_faces;
+  // f_stencil_sizes[1].second = 1;
 
-  // allocate memory to store stencil sizes, coefficients and compute positions offsets for each face w.r.t the associated stencil size
-  m_face_riemann_fluxes_gas.get()->init(f_stencil_sizes);
-  m_cell_riemann_fluxes_gas.get()->init(c_stencil_sizes);
+  // // allocate memory to store stencil sizes, coefficients and compute positions offsets for each face w.r.t the associated stencil size
+  // m_face_riemann_fluxes_rho_gas.get()->init(f_stencil_sizes);
+  m_cell_riemann_fluxes_rho_gas.get()->init(c_stencil_sizes);
+
+  
+
+  // m_face_riemann_fluxes_momX_gas.get()->init(f_stencil_sizes);
+  m_cell_riemann_fluxes_momX_gas.get()->init(c_stencil_sizes);
+
+  // m_face_riemann_fluxes_momY_gas.get()->init(f_stencil_sizes);
+  m_cell_riemann_fluxes_momY_gas.get()->init(c_stencil_sizes);
+
+  // m_face_riemann_fluxes_momZ_gas.get()->init(f_stencil_sizes);
+  m_cell_riemann_fluxes_momZ_gas.get()->init(c_stencil_sizes);
+
+  // m_face_riemann_fluxes_Etot_gas.get()->init(f_stencil_sizes);
+  m_cell_riemann_fluxes_Etot_gas.get()->init(c_stencil_sizes);
 
   // registered local back and front cells ids for each faces
   ENUMERATE_FACE(iF, m_internal_faces){
     const Face& F = *iF;
 
-    ArrayView<Integer> stencil_F = m_cell_riemann_fluxes_gas.get()->stencilLocalId(F);
-    stencil_F[0] = F.backCell().localId();
-    stencil_F[1] = F.frontCell().localId();
+    ArrayView<Integer> stencil_rho_F = m_cell_riemann_fluxes_rho_gas.get()->stencilLocalId(F);
+    ArrayView<Integer> stencil_momX_F = m_cell_riemann_fluxes_momX_gas.get()->stencilLocalId(F);
+    ArrayView<Integer> stencil_momY_F = m_cell_riemann_fluxes_momY_gas.get()->stencilLocalId(F);
+    ArrayView<Integer> stencil_momZ_F = m_cell_riemann_fluxes_momZ_gas.get()->stencilLocalId(F);
+    ArrayView<Integer> stencil_Etot_F = m_cell_riemann_fluxes_Etot_gas.get()->stencilLocalId(F);
+    stencil_rho_F[0] = F.backCell().localId();
+    stencil_rho_F[1] = F.frontCell().localId();
+    stencil_momX_F[0] = F.backCell().localId();
+    stencil_momX_F[1] = F.frontCell().localId();
+    stencil_momY_F[0] = F.backCell().localId();
+    stencil_momY_F[1] = F.frontCell().localId();
+    stencil_momZ_F[0] = F.backCell().localId();
+    stencil_momZ_F[1] = F.frontCell().localId();
+    stencil_Etot_F[0] = F.backCell().localId();
+    stencil_Etot_F[1] = F.frontCell().localId();
   }
 
-  ENUMERATE_FACE(iF, m_boundary_faces){
-    const Face& F= *iF;
-    ArrayView<Integer> c_stencil_F = m_cell_riemann_fluxes_gas.get()->stencilLocalId(F);
-    ArrayView<Integer> f_stencil_F = m_face_riemann_fluxes_gas.get()->stencilLocalId(F);
+  // ENUMERATE_FACE(iF, m_boundary_faces){
+  //   const Face& F= *iF;
+  //   ArrayView<Integer> c_stencil_rho_F = m_cell_riemann_fluxes_rho_gas.get()->stencilLocalId(F);
+  //   ArrayView<Integer> f_stencil_rho_F = m_face_riemann_fluxes_rho_gas.get()->stencilLocalId(F);
 
-    c_stencil_F[0] = F.boundaryCell().localId();
-    f_stencil_F[0] = F.localId();
-  }
+  //   // ArrayView<Integer> c_stencil_momX_F = m_cell_riemann_fluxes_momX_gas.get()->stencilLocalId(F);
+  //   // ArrayView<Integer> f_stencil_momX_F = m_face_riemann_fluxes_momX_gas.get()->stencilLocalId(F);
+
+  //   // ArrayView<Integer> c_stencil_momY_F = m_cell_riemann_fluxes_momY_gas.get()->stencilLocalId(F);
+  //   // ArrayView<Integer> f_stencil_momY_F = m_face_riemann_fluxes_momY_gas.get()->stencilLocalId(F);
+
+  //   // ArrayView<Integer> c_stencil_momZ_F = m_cell_riemann_fluxes_momZ_gas.get()->stencilLocalId(F);
+  //   // ArrayView<Integer> f_stencil_momZ_F = m_face_riemann_fluxes_momZ_gas.get()->stencilLocalId(F);
+
+  //   // ArrayView<Integer> c_stencil_Etot_F = m_cell_riemann_fluxes_Etot_gas.get()->stencilLocalId(F);
+  //   // ArrayView<Integer> f_stencil_Etot_F = m_face_riemann_fluxes_Etot_gas.get()->stencilLocalId(F);
+
+  //   c_stencil_rho_F[0] = F.boundaryCell().localId();
+  //   f_stencil_rho_F[0] = F.localId();
+
+  //   // c_stencil_momX_F[0] = F.boundaryCell().localId();
+  //   // f_stencil_momX_F[0] = F.localId();
+
+  //   // c_stencil_momY_F[0] = F.boundaryCell().localId();
+  //   // f_stencil_momY_F[0] = F.localId();
+
+  //   // c_stencil_momZ_F[0] = F.boundaryCell().localId();
+  //   // f_stencil_momZ_F[0] = F.localId();
+
+  //   // c_stencil_Etot_F[0] = F.boundaryCell().localId();
+  //   // f_stencil_Etot_F[0] = F.localId();
+  // }
+
+
  }
 
 
@@ -393,9 +561,9 @@ void DustyGasModule::_initRegisterDomainProperties(){
 */
 
 void DustyGasModule::_hllRiemannSolver(){
-
-  _doConsToPrimGas();
   _riemannPrepareGas();
+
+  info() << "[Gas] HLL riemann solver fluxes computations";
 
   DustyGas::GasFlow gas = system().gasFlow();
 
@@ -418,9 +586,10 @@ void DustyGasModule::_hllRiemannSolver(){
 
   // Retrieve geometrical properties
   ArcGeoSim::AppService<IGeometryMng> geometry_mng;
-  const IGeometryMng::Real3Variable& f_centers = geometry_mng->getReal3VariableProperty(m_faces, IGeometryProperty::PCenter);
   const IGeometryMng::Real3Variable& f_normals = geometry_mng->getReal3VariableProperty(m_faces, IGeometryProperty::PNormal);
 
+  
+  const IGeometryMng::RealVariable& cell_volumes = geometry_mng->getRealVariableProperty(m_cells, IGeometryProperty::PMeasure);
   const IGeometryMng::RealVariable& face_areas = geometry_mng->getRealVariableProperty(m_faces, IGeometryProperty::PMeasure);
   /** Process internal faces */
   ENUMERATE_FACE(iF, m_internal_faces){
@@ -429,7 +598,11 @@ void DustyGasModule::_hllRiemannSolver(){
     const Cell& back_cell = F.backCell();
     const Cell& front_cell = F.frontCell();
 
-    const Real3& nF = f_normals[F];
+    Real3 nF = f_normals[F];
+    // normalized nF
+    Real nFnF =  math::scaMul(nF, nF);
+    nF /= nFnF;
+
     
 
     // compute normal velocities
@@ -503,6 +676,27 @@ void DustyGasModule::_hllRiemannSolver(){
     * Per face for need to save 2 (back and front) * 5 (number of conservative state components).
     * Move this into an extern service with a comman interface shared by different riemann solvers.  
     */
+
+    auto flux_rho   = m_cell_riemann_fluxes_rho_gas->coefficients(F);
+    auto flux_mom_x = m_cell_riemann_fluxes_momX_gas->coefficients(F);
+    auto flux_mom_y = m_cell_riemann_fluxes_momY_gas->coefficients(F);
+    auto flux_mom_z = m_cell_riemann_fluxes_momZ_gas->coefficients(F);
+    auto flux_etot  = m_cell_riemann_fluxes_Etot_gas->coefficients(F);
+
+    flux_rho[0] = Fhll_rho;
+    flux_rho[1] = -Fhll_rho;
+
+    flux_mom_x[0] =  Fhll_mom_x;
+    flux_mom_x[1] = -Fhll_mom_x;
+
+    flux_mom_y[0] = Fhll_mom_y;
+    flux_mom_y[1] = -Fhll_mom_y;
+
+    flux_mom_z[0] = Fhll_mom_z;
+    flux_mom_z[1] = -Fhll_mom_z;
+
+    flux_etot[0] = Fhll_etot;
+    flux_etot[1] = -Fhll_etot;
 
   }
 

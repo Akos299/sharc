@@ -11,5 +11,6 @@
         <directory>PhysicalSystemDustyGas</directory>
         <directory>PhysicalLawsDustyGas</directory>
         <directory>InitialConditionDustyGas</directory>
+        <directory>BoundaryConditionDustyGas</directory>
     </directories>
 </makefile>

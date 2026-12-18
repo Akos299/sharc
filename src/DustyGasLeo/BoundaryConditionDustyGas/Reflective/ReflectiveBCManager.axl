@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+
+
+<service name="ReflectiveBCManager" version="1.0" type="caseoption">
+  <description>Service ReflectiveBCManager</description>
+  <interface name="IBoundaryManagerDustyGas" />
+  
+  <options>
+    
+    <complex name="reflective-boundary" type="ReflectiveBoundary" minOccurs="0" maxOccurs="unbounded">
+      
+      <simple name="name" type="string" optional="true" />
+    
+      <simple name="face-group" type="string"/>
+
+      <complex name="limit-condition" type="LimitCondition" minOccurs="0" maxOccurs="unbounded">
+        <simple name="property" type="string" minOccurs="0" maxOccurs="unbounded"/>
+        <!-- <simple name="value" type="string" minOccurs="0" maxOccurs="unbounded"/> -->
+      </complex>
+      
+    </complex>
+
+  </options>
+</service>

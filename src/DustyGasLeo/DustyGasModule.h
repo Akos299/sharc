@@ -17,7 +17,7 @@
 
 
 
-
+#include "ArcGeoSim/Numerics/GroupCreator/IGroupCreator.h"
 #include "ArcGeoSim/Numerics/ArcNumTools/ArcNumTools.h"
 #include "ArcGeoSim/Numerics/DiscreteOperator/CoefficientArray.h"
 
@@ -52,6 +52,7 @@ private:
   Law::VariableCellFolder& domain() {return m_cell_folder->domain();}
   void _initPhysicalSystem();
   void _initGeometry();
+  void _initGroup();
   void _forceUpdateGeometry();
   void _initCellVariableManagerFolder();
   void _initRegisterDomainProperties();
@@ -67,7 +68,8 @@ private:
   void _doConsToPrimDust();
   void _computeNormalVelocity(Real& normal_velocty, const Real u, const Real v, const Real w, const Real3& normal_vector);
   void _computeGasNormalFlux(Real& f_rho, Real& f_mom_x, Real& f_mom_y, Real& f_mom_z, Real& f_E, const Real rho, const Real mom_x, const Real mom_y, const Real mom_z, const Real E, const Real press, const Real vel_normal, const Real3& normal_vector );
-  void _computeCFL();
+  void _computeCFLGas(Real& dt);
+  void _computeCFLDust(Real& dt);
   void _computeGradient(); // remember to add an enum to choose between several avilable slope limiters.
   void _hllcRiemannSolver();
   void _hllRiemannSolver();
@@ -89,11 +91,22 @@ private:
   FaceGroup m_boundary_faces;
   CellGroup m_cells;
 
-  std::shared_ptr<CoefficientArrayT<Face>> m_face_riemann_fluxes_gas;
+  std::shared_ptr<CoefficientArrayT<Face>> m_face_riemann_fluxes_rho_gas;
+  std::shared_ptr<CoefficientArrayT<Face>> m_face_riemann_fluxes_momX_gas;
+  std::shared_ptr<CoefficientArrayT<Face>> m_face_riemann_fluxes_momY_gas;
+  std::shared_ptr<CoefficientArrayT<Face>> m_face_riemann_fluxes_momZ_gas;
+  std::shared_ptr<CoefficientArrayT<Face>> m_face_riemann_fluxes_Etot_gas;
   std::map<Integer,std::shared_ptr<CoefficientArrayT<Face>>> m_face_riemann_fluxes_dust;
 
-  std::shared_ptr<CoefficientArrayT<Cell>> m_cell_riemann_fluxes_gas;
+  std::shared_ptr<CoefficientArrayT<Cell>> m_cell_riemann_fluxes_rho_gas;
+  std::shared_ptr<CoefficientArrayT<Cell>> m_cell_riemann_fluxes_momX_gas;
+  std::shared_ptr<CoefficientArrayT<Cell>> m_cell_riemann_fluxes_momY_gas;
+  std::shared_ptr<CoefficientArrayT<Cell>> m_cell_riemann_fluxes_momZ_gas;
+  std::shared_ptr<CoefficientArrayT<Cell>> m_cell_riemann_fluxes_Etot_gas;
   std::map<Integer,std::shared_ptr<CoefficientArrayT<Cell>>> m_cell_riemann_fluxes_dust;
+
+private:
+  Real m_globalTimeStep;
 
 private:
   Runner m_runner;
