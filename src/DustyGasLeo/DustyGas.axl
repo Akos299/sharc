@@ -47,7 +47,8 @@
         <simple name="dustCFL" type="real" required="true" default="0.8" />
 
         <service-instance name="group-creator" type="IGroupCreator" default="StandardGroupCreator" />
-
+        
+        <service-instance name="boundary-condition-dusty-gas" type="IBoundaryManagerDustyGas" optional="true"/>
 
     </options>
 </module>

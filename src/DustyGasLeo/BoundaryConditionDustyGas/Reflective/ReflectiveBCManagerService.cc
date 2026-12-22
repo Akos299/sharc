@@ -22,6 +22,8 @@
 
 #include "ReflectiveBCManager_axl.h"
 
+
+
 class ReflectiveBCManagerService : public ArcaneReflectiveBCManagerObject {
 public:
   ReflectiveBCManagerService(const Arcane::ServiceBuildInfo &sbi)
@@ -35,7 +37,7 @@ public:
 
 public:
   void init(DustyGas::System &system);
-  void update(DustyGas::System &system);
+  void update(DustyGas::System &system, Law::VariableCellFolder &domain);
   bool exists() const { return options()->reflectiveBoundary.size() > 0; }
 
   IBoundaryManagerDustyGas::BoundaryEnumerator boundaryEnumerator() const {
@@ -46,7 +48,7 @@ public:
 private:
   void _checkSize();
   void _fatalIfNotInitialized() const;
-  void _compute(DustyGas::System &system);
+  void _compute(DustyGas::System &system, Law::VariableCellFolder &domain);
   void _initAllPropertyToZero(DustyGas::System& system);
 
 private:
@@ -73,16 +75,24 @@ private:
 //     }
 // }
 
+
+/**
+* @brief
+*/
 void ReflectiveBCManagerService::_fatalIfNotInitialized() const{
-    if(m_initialized){
+    if( not m_initialized){
         fatal() << "ReflectiveBCManager service is not initialized, call beginInit and endInit method before";
     }
 }
 
 
+/**
+* @brief
+*/
 void ReflectiveBCManagerService::init(DustyGas::System& system){
     if(m_initialized) return;
 
+    info() << "In the reflective initialization ()";
     for(Arcane::Integer i = 0; i < options()->reflectiveBoundary.size();i++){
         auto model_name = Arcane::String::format("Reflective_{0}", i);
 
@@ -102,9 +112,9 @@ void ReflectiveBCManagerService::init(DustyGas::System& system){
             m_boundary_names.add(model_name);
         }
 
-        for(Arcane::Integer j = 0; i < options()->reflectiveBoundary[i]->limitCondition.size(); j++){
+        for(Arcane::Integer j = 0; j < options()->reflectiveBoundary[i]->limitCondition.size(); j++){
             Arcane::Integer num_prop = options()->reflectiveBoundary[i]->limitCondition[j]->property.size();
-
+        
             for(Arcane::Integer iprop = 0; iprop < num_prop; iprop++){
                 auto p = DustyGas::XPath::scalarRealProperty(system, options()->reflectiveBoundary[i]->limitCondition[j]->property[iprop]);
                 folder->addVariable(p);
@@ -118,13 +128,19 @@ void ReflectiveBCManagerService::init(DustyGas::System& system){
     m_initialized = true;
 }
 
-void ReflectiveBCManagerService::update(DustyGas::System &system){
+
+/**
+*@brief
+*/
+void ReflectiveBCManagerService::update(DustyGas::System &system, Law::VariableCellFolder &domain){
     _fatalIfNotInitialized();
-    _compute(system);
+    _compute(system, domain);
 }
 
 
-
+/**
+* @brief
+*/
 void ReflectiveBCManagerService::_initAllPropertyToZero(DustyGas::System &system){
 
     for(Arcane::Integer i = 0; i < options()->reflectiveBoundary.size(); ++i) {
@@ -151,7 +167,11 @@ void ReflectiveBCManagerService::_initAllPropertyToZero(DustyGas::System &system
 }
 
 
-void ReflectiveBCManagerService::_compute(DustyGas::System& system){
+
+/**
+*@brief
+*/
+void ReflectiveBCManagerService::_compute(DustyGas::System& system, Law::VariableCellFolder &domain){
 
     ArcGeoSim::AppService<IGeometryMng> geometry_mng;
 
@@ -171,16 +191,30 @@ void ReflectiveBCManagerService::_compute(DustyGas::System& system){
         auto vel_faces_gas_z = Law::values<DustyGas::VelocityZ>(boundary, gas);
         auto press_faces_gas = Law::values<DustyGas::GasPressure>(boundary, gas); 
 
+        auto cs_faces_gas = Law::values<DustyGas::SoundSpeed>(boundary, gas);
+
+        auto mom_faces_gas_x = Law::values<DustyGas::MomentumX>(boundary, gas);
+        auto mom_faces_gas_y = Law::values<DustyGas::MomentumY>(boundary, gas);
+        auto mom_faces_gas_z = Law::values<DustyGas::MomentumZ>(boundary, gas);
+        auto etot_faces_gas = Law::values<DustyGas::TotalEnergy>(boundary, gas);
+
         /** This suppose IvariableManagerDustyGas::init() method is called before */
       
-        auto* cells_folder = new Law::VariableCellFolder("Domain_dusty_gas", mesh());
-        cells_folder->setSupport(allCells());
+        // auto* cells_folder = new Law::VariableCellFolder("Domain_dusty_gas", mesh());
+        // cells_folder->setSupport(allCells());
 
-        auto rho_gas = Law::values<DustyGas::Density>(*cells_folder, gas);
-        auto vel_gas_x = Law::values<DustyGas::VelocityX>(*cells_folder, gas);
-        auto vel_gas_y = Law::values<DustyGas::VelocityY>(*cells_folder, gas);
-        auto vel_gas_z = Law::values<DustyGas::VelocityZ>(*cells_folder, gas);
-        auto press_gas = Law::values<DustyGas::GasPressure>(*cells_folder, gas); 
+        auto rho_gas = Law::values<DustyGas::Density>(domain, gas);
+        auto vel_gas_x = Law::values<DustyGas::VelocityX>(domain, gas);
+        auto vel_gas_y = Law::values<DustyGas::VelocityY>(domain, gas);
+        auto vel_gas_z = Law::values<DustyGas::VelocityZ>(domain, gas);
+        auto press_gas = Law::values<DustyGas::GasPressure>(domain, gas); 
+
+        auto cs_gas = Law::values<DustyGas::SoundSpeed>(domain, gas);
+
+        auto mom_gas_x = Law::values<DustyGas::MomentumX>(domain, gas);
+        auto mom_gas_y = Law::values<DustyGas::MomentumY>(domain, gas);
+        auto mom_gas_z = Law::values<DustyGas::MomentumZ>(domain, gas);
+        auto etot_gas  = Law::values<DustyGas::TotalEnergy>(domain, gas);
 
         /** TODO: Take into account dust properties later */
 
@@ -207,6 +241,13 @@ void ReflectiveBCManagerService::_compute(DustyGas::System& system){
                 vel_faces_gas_x[iF] = vel_gas_x[cell_] - 2.0* mod_vel_normal * nF[0];
                 vel_faces_gas_y[iF] = vel_gas_y[cell_] - 2.0* mod_vel_normal * nF[1];
                 vel_faces_gas_z[iF] = vel_gas_z[cell_] - 2.0* mod_vel_normal * nF[2];
+
+                // 
+                mom_faces_gas_x[iF] = mom_gas_x[cell_];
+                mom_faces_gas_y[iF] = mom_gas_y[cell_];
+                mom_faces_gas_z[iF] = mom_gas_z[cell_];
+                etot_faces_gas[iF]  = etot_gas[cell_];
+                cs_faces_gas[iF]    = cs_gas[cell_];
 
             }
         }

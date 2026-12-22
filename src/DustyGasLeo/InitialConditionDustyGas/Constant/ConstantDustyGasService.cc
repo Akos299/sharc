@@ -77,12 +77,7 @@ void ConstantDustyGasService::_evaluate(DustyGas::System &system,
   IGeometryMng::Real3Variable cell_centers =
       geometry_mng->getReal3VariableProperty(allCells(),
                                              IGeometryProperty::PCenter);
-
-  info() << "*********************** CHECK PATH constant[Dusty-Gas] Law  "
-            "***********************";
   info() << options()->property();
-  info() << "*********************** CHECK PATH constant[Dusty-Gas] Law  "
-            "***********************";
 
   m_property = DustyGas::XPath::scalarRealProperty(system, options()->property());
 

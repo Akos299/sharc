@@ -13,6 +13,18 @@
 
 
     <sh-arc>
+      <time-manager name="TimeLine">
+      <init-time>0.</init-time>
+      <end-time>86400e8</end-time>
+      <init-time-step>86400e4</init-time-step>
+      <min-time-step>86400e2</min-time-step>
+      <max-time-step>86400e6</max-time-step>
+    </time-manager>
+    <time-step-policy name="TimeStepEvolutionPolicy">
+      <type>Geometric</type>
+      <increase-factor>1.5</increase-factor>
+      <decrease-factor>0.5</decrease-factor>
+    </time-step-policy>
         <max-iteration>5</max-iteration>
         <geometry name="Euclidian3Geometry"/>
         <expression-mng name="ExpressionMng"/>
@@ -122,6 +134,99 @@
                 <value> 0.0</value>
             </condition-dusty-gas>
         </initial-condition-dusty-gas>
+
+    <!-- Boundary conditions -->
+        <boundary-condition-dusty-gas name="ReflectiveBCManager">
+            <reflective-boundary>
+                <face-group>XMIN</face-group>
+                <limit-condition>
+                    <property>[GasFlow]gasFluid::Density</property>
+                    <property>[GasFlow]gasFluid::MomentumX</property>
+                    <property>[GasFlow]gasFluid::MomentumY</property>
+                    <property>[GasFlow]gasFluid::MomentumZ</property>
+                    <property>[GasFlow]gasFluid::TotalEnergy</property>
+                    <property>[GasFlow]gasFluid::VelocityX</property>
+                    <property>[GasFlow]gasFluid::VelocityY</property>
+                    <property>[GasFlow]gasFluid::VelocityZ</property>
+                    <property>[GasFlow]gasFluid::GasPressure</property>
+                </limit-condition>
+            </reflective-boundary>
+
+            <reflective-boundary>
+                <face-group>XMAX</face-group>
+                <limit-condition>
+                    <property>[GasFlow]gasFluid::Density</property>
+                    <property>[GasFlow]gasFluid::MomentumX</property>
+                    <property>[GasFlow]gasFluid::MomentumY</property>
+                    <property>[GasFlow]gasFluid::MomentumZ</property>
+                    <property>[GasFlow]gasFluid::TotalEnergy</property>
+                    <property>[GasFlow]gasFluid::VelocityX</property>
+                    <property>[GasFlow]gasFluid::VelocityY</property>
+                    <property>[GasFlow]gasFluid::VelocityZ</property>
+                    <property>[GasFlow]gasFluid::GasPressure</property>
+                </limit-condition>
+            </reflective-boundary>
+
+            <reflective-boundary>
+                <face-group>YMIN</face-group>
+                <limit-condition>
+                    <property>[GasFlow]gasFluid::Density</property>
+                    <property>[GasFlow]gasFluid::MomentumX</property>
+                    <property>[GasFlow]gasFluid::MomentumY</property>
+                    <property>[GasFlow]gasFluid::MomentumZ</property>
+                    <property>[GasFlow]gasFluid::TotalEnergy</property>
+                    <property>[GasFlow]gasFluid::VelocityX</property>
+                    <property>[GasFlow]gasFluid::VelocityY</property>
+                    <property>[GasFlow]gasFluid::VelocityZ</property>
+                    <property>[GasFlow]gasFluid::GasPressure</property>
+                </limit-condition>
+            </reflective-boundary>
+
+            <reflective-boundary>
+                <face-group>YMAX</face-group>
+                <limit-condition>
+                    <property>[GasFlow]gasFluid::Density</property>
+                    <property>[GasFlow]gasFluid::MomentumX</property>
+                    <property>[GasFlow]gasFluid::MomentumY</property>
+                    <property>[GasFlow]gasFluid::MomentumZ</property>
+                    <property>[GasFlow]gasFluid::TotalEnergy</property>
+                    <property>[GasFlow]gasFluid::VelocityX</property>
+                    <property>[GasFlow]gasFluid::VelocityY</property>
+                    <property>[GasFlow]gasFluid::VelocityZ</property>
+                    <property>[GasFlow]gasFluid::GasPressure</property>
+                </limit-condition>
+            </reflective-boundary>
+
+            <reflective-boundary>
+                <face-group>ZMIN</face-group>
+                <limit-condition>
+                    <property>[GasFlow]gasFluid::Density</property>
+                    <property>[GasFlow]gasFluid::MomentumX</property>
+                    <property>[GasFlow]gasFluid::MomentumY</property>
+                    <property>[GasFlow]gasFluid::MomentumZ</property>
+                    <property>[GasFlow]gasFluid::TotalEnergy</property>
+                    <property>[GasFlow]gasFluid::VelocityX</property>
+                    <property>[GasFlow]gasFluid::VelocityY</property>
+                    <property>[GasFlow]gasFluid::VelocityZ</property>
+                    <property>[GasFlow]gasFluid::GasPressure</property>
+                </limit-condition>
+            </reflective-boundary>
+
+            <reflective-boundary>
+                <face-group>ZMAX</face-group>
+                <limit-condition>
+                    <property>[GasFlow]gasFluid::Density</property>
+                    <property>[GasFlow]gasFluid::MomentumX</property>
+                    <property>[GasFlow]gasFluid::MomentumY</property>
+                    <property>[GasFlow]gasFluid::MomentumZ</property>
+                    <property>[GasFlow]gasFluid::TotalEnergy</property>
+                    <property>[GasFlow]gasFluid::VelocityX</property>
+                    <property>[GasFlow]gasFluid::VelocityY</property>
+                    <property>[GasFlow]gasFluid::VelocityZ</property>
+                    <property>[GasFlow]gasFluid::GasPressure</property>
+                </limit-condition>
+            </reflective-boundary>
+        </boundary-condition-dusty-gas>
     </dusty-gas>
 
     <law name="EpsteinStoppingTimeLawConfig">

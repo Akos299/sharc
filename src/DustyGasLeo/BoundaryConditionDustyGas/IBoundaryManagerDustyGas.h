@@ -31,7 +31,7 @@ public:
 
   // Mise a jour de la condition
   // ie remplissage au temps courant
-  virtual void update(DustyGas::System& system) = 0;
+  virtual void update(DustyGas::System& system, Law::VariableCellFolder &domain) = 0;
 
   virtual bool exists() const = 0;
 

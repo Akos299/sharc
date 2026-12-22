@@ -18,7 +18,8 @@ public:
   PhysicalModelDustyGasModule(const Arcane::ModuleBuildInfo &mbi)
       : ArcanePhysicalModelDustyGasObject(mbi)
       , m_initialized(false)
-      ,m_domain_("Domain_dusty_gas", mesh()) 
+      ,m_domain_("Domain_dusty_gas", mesh())
+      ,m_domainT0_("Domain_dusty_gasT0", mesh())
       {}
 
   ~PhysicalModelDustyGasModule() {}
@@ -39,6 +40,8 @@ public:
 
   // Get Variable folder on the mesh
   Law::VariableCellFolder& domain(){return m_domain_;}
+  Law::VariableCellFolder& domainT0(){return m_domainT0_;}
+
 
 private:
   void _fatalIfNotInitialized() const;
@@ -48,6 +51,7 @@ private:
 
   DustyGas::System m_system;
   Law::VariableCellFolder m_domain_;
+  Law::VariableCellFolder m_domainT0_;
 };
 
 
@@ -88,6 +92,7 @@ void PhysicalModelDustyGasModule::init() {
   Arcane::CellGroup domain_cells = mesh()->cellFamily()->createGroup("DomainCells", active_cell_lids);
   // without (setting the support for the folder) this, it will not be possible to register properties in the variable manager.
   m_domain_.setSupport(domain_cells);
+  m_domainT0_.setSupport(domain_cells);
 
 
   // mark model as already initialized
