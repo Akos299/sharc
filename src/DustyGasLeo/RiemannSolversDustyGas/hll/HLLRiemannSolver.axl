@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+
+<service name="HLLRiemannSolver" version="1.0" type="caseoption">
+  <description>Service hllManager</description>
+  <interface name="IRiemannSolver" />
+  
+  <options>
+    
+    <complex name="hll-riemann-solver" type="HLLRiemannSolver" minOccurs="0" maxOccurs="1">
+    
+      <simple name="wave-estimation-type" type="string" default="Davis"/>
+      
+    </complex>
+
+  </options>
+</service>

@@ -705,9 +705,9 @@ void DustyGasModule::_hllRiemannSolver() {
 
     // Estimate wave speeds (Davis estimation. Give ref. to E.Toro)
     const Real S_back = math::min(n_vel_back - cs_gas[back_cell],
-                                  n_vel_front - cs_gas[back_cell]);
+                                  n_vel_front - cs_gas[front_cell]);
     const Real S_front = math::max(n_vel_back + cs_gas[back_cell],
-                                   n_vel_front + cs_gas[back_cell]);
+                                   n_vel_front + cs_gas[front_cell]);
 
     // compute physical fluxes
     const Real F_rho_back = rho_gas[back_cell] * n_vel_back;
@@ -739,25 +739,25 @@ void DustyGasModule::_hllRiemannSolver() {
     // HLL flux per unit area
 
     if (S_back >= 0.0) {
-      Fhll_rho = F_rho_back;
+      Fhll_rho   = F_rho_back;
       Fhll_mom_x = F_momX_back;
       Fhll_mom_y = F_momY_back;
       Fhll_mom_z = F_momZ_back;
-      Fhll_etot = F_Etot_back;
+      Fhll_etot  = F_Etot_back;
     }
 
     else if (S_front <= 0.0) {
-      Fhll_rho = F_rho_front;
+      Fhll_rho   = F_rho_front;
       Fhll_mom_x = F_momX_front;
       Fhll_mom_y = F_momY_front;
       Fhll_mom_z = F_momZ_front;
-      Fhll_etot = F_Etot_front;
+      Fhll_etot  = F_Etot_front;
     }
 
     else /* S_back < 0.0 && 0.0 < S_front */
     {
       const auto den = 1.0 / (S_front - S_back);
-      Fhll_rho =
+      Fhll_rho   =
           (F_rho_back * S_front - F_rho_front * S_back +
            S_back * S_front * (rho_gas[front_cell] - rho_gas[back_cell])) *
           den;
@@ -769,24 +769,24 @@ void DustyGasModule::_hllRiemannSolver() {
           (F_momY_back * S_front - F_momY_front * S_back +
            S_back * S_front * (mom_gas_y[front_cell] - mom_gas_y[back_cell])) *
           den;
-      ;
+      
       Fhll_mom_z =
           (F_momZ_back * S_front - F_momZ_front * S_back +
            S_back * S_front * (mom_gas_z[front_cell] - mom_gas_z[back_cell])) *
           den;
-      Fhll_etot = (F_Etot_back * S_front - F_Etot_front * S_back +
+      Fhll_etot  = (F_Etot_back * S_front - F_Etot_front * S_back +
                    S_back * S_front *
                        (total_energy[front_cell] - total_energy[back_cell])) *
                   den;
-      ;
+      
     }
 
     // HLL flux on the surface
-    Fhll_rho *= face_areas[F];
+    Fhll_rho   *= face_areas[F];
     Fhll_mom_x *= face_areas[F];
     Fhll_mom_y *= face_areas[F];
     Fhll_mom_z *= face_areas[F];
-    Fhll_etot *= face_areas[F];
+    Fhll_etot  *= face_areas[F];
 
     /** TODO: save flux in coefficientArrayT container.
      * Per face for need to save 2 (back and front) * 5 (number of conservative
@@ -794,11 +794,11 @@ void DustyGasModule::_hllRiemannSolver() {
      * interface shared by different riemann solvers.
      */
 
-    auto flux_rho = m_cell_riemann_fluxes_rho_gas->coefficients(F);
+    auto flux_rho   = m_cell_riemann_fluxes_rho_gas->coefficients(F);
     auto flux_mom_x = m_cell_riemann_fluxes_momX_gas->coefficients(F);
     auto flux_mom_y = m_cell_riemann_fluxes_momY_gas->coefficients(F);
     auto flux_mom_z = m_cell_riemann_fluxes_momZ_gas->coefficients(F);
-    auto flux_etot = m_cell_riemann_fluxes_Etot_gas->coefficients(F);
+    auto flux_etot  = m_cell_riemann_fluxes_Etot_gas->coefficients(F);
 
     flux_rho[0] = Fhll_rho;
     flux_rho[1] = -Fhll_rho;
@@ -990,12 +990,12 @@ void DustyGasModule::_accumulateFluxGas() {
   ENUMERATE_CELL(icell, ownCells()) {
     auto cell_ = *icell;
     Real cell_vol = cell_volumes[cell_];
-    info() << "Volume " << cell_vol << " rhoFlux " << rho_flux[cell_];
+    // info() << "Volume " << cell_vol << " rhoFlux " << rho_flux[cell_];
     auto var_rho = 0.0;
-    mom_x_flux[cell_] = 0.0;
-    mom_y_flux[cell_] = 0.0;
-    mom_z_flux[cell_] = 0.0;
-    etot_flux[cell_] = 0.0;
+    auto var_mom_x = 0.0;
+    auto var_mom_y = 0.0;
+    auto var_mom_z = 0.0;
+    auto var_etot = 0.0;
     ENUMERATE_FACE(iF, cell_.faces()) {
 
       if (iF->isSubDomainBoundary()) {
@@ -1009,26 +1009,27 @@ void DustyGasModule::_accumulateFluxGas() {
 
         if (iF->backCell() == cell_) {
           var_rho += hll_rho_coef[0];
-          //     mom_x_flux[cell_] += hll_mom_x_coef[0];
-          //     mom_y_flux[cell_] += hll_mom_y_coef[0];
-          //     mom_z_flux[cell_] += hll_mom_z_coef[0];
-          //     etot_flux[cell_] += hll_etot_coef[0];
+              var_mom_x += hll_mom_x_coef[0];
+              var_mom_y += hll_mom_y_coef[0];
+              var_mom_z += hll_mom_z_coef[0];
+              var_etot  += hll_etot_coef[0];
         } else if (iF->frontCell() == cell_) {
-          // var_rho += hll_rho_coef[1];
-          //     mom_x_flux[cell_] += hll_mom_x_coef[1];
-          //     mom_y_flux[cell_] += hll_mom_y_coef[1];
-          //     mom_z_flux[cell_] += hll_mom_z_coef[1];
-          //     etot_flux[cell_] += hll_etot_coef[1];
+                 var_rho += hll_rho_coef[1];
+              var_mom_x += hll_mom_x_coef[1];
+              var_mom_y += hll_mom_y_coef[1];
+              var_mom_z += hll_mom_z_coef[1];
+              var_etot  +=  hll_etot_coef[1];
+          
         }
-        // else {
-        //     fatal() << " Unvalid cell-face map identification.";
-        //   }
+        else {
+            fatal() << " Unvalid cell-face map identification.";
+          }
       }
       rho_flux[cell_] = var_rho / cell_vol;
-      // mom_x_flux[cell_] /= cell_vol;
-      // mom_y_flux[cell_] /= cell_vol;
-      // mom_z_flux[cell_] /= cell_vol;
-      // etot_flux[cell_]  /= cell_vol;
+      mom_x_flux[cell_] = var_mom_x / cell_vol;
+      mom_y_flux[cell_] = var_mom_y / cell_vol;
+      mom_z_flux[cell_] = var_mom_z / cell_vol;
+      etot_flux[cell_]  = var_etot / cell_vol;
     }
   }
 }
