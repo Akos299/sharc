@@ -227,6 +227,12 @@
                 </limit-condition>
             </reflective-boundary>
         </boundary-condition-dusty-gas>
+
+        <gas-riemann-solver name="HLLRiemannSolver">
+            <hll-riemann-solver>
+                <wave-estimation-type>Davis</wave-estimation-type>
+            </hll-riemann-solver>
+        </gas-riemann-solver>
     </dusty-gas>
 
     <law name="EpsteinStoppingTimeLawConfig">

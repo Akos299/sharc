@@ -1,19 +1,21 @@
 #include "../IRiemannSolver.h"
 
+#include "HLLRiemannSolver_axl.h"
+#include "DustyGas/Entities/System.h"
 #include "DustyGas/XPath.h"
 
 #include "ArcGeoSim/Appli/AppService.h"
 
 #include "ArcGeoSim/Physics/Law2/Contribution/VariableFolderAccessor.h"
 
-
+#include "ArcGeoSim/Appli/AppService.h"
 #include "ArcGeoSim/Mesh/Geometry/IGeometryMng.h"
 
 #include <arcane/IMesh.h>
 #include <arcane/ItemVector.h>
 #include <arcane/utils/StringBuilder.h>
 
-#include "hllRiemannSolver_axl.h"
+
 
 
 
@@ -27,10 +29,10 @@ public:
     
     ~HLLRiemannSolverService(){}
 
-    void compute_at_internal_face(DustyGas::System& system,Law::VariableCellFolder& domain, Real3& normal_vector, Face& _face_,  Real& Flux_rho, 
+    void compute_at_internal_face(DustyGas::System& system, Law::VariableCellFolder& domain, Real3& normal_vector, Face& _face_,  Real& Flux_rho, 
     Real& Flux_momX, Real& Flux_momY, Real& Flux_momZ, Real& Flux_etot);
 
-    void compute_at_external_face(DustyGas::System& system, Law::PartialVariableFaceFolder& domain, Real3& normal_vector, Face& _face_, Real& Flux_rho, 
+    void compute_at_external_face(DustyGas::System& system, Law::VariableCellFolder& domain, Law::PartialVariableFaceFolder& face_folder, Real3& normal_vector, Face& _face_, Real& Flux_rho, 
     Real& Flux_momX, Real& Flux_momY, Real& Flux_momZ, Real& Flux_etot);
 
 
@@ -42,10 +44,10 @@ bool m_is_external_face;
 
 
 private:
-    _davis_wave_speed_estimation(const Real vel_front, const Real vel_back, Real& S_front, Real& S_back);
-    _normal_velocity(Real& normal_vel, const Real vel_x, const Real vel_y, const Real vel_z, const Real3& nF);
+    void _davis_wave_speed_estimation(const Real vel_front, const Real vel_back, const Real cs_front, const Real cs_back, Real& S_front, Real& S_back);
+    void _normal_velocity(Real& normal_vel, const Real vel_x, const Real vel_y, const Real vel_z, const Real3& nF);
     
-    _computeGasNormalFlux( Real &f_rho, Real &f_mom_x, Real &f_mom_y, Real &f_mom_z, Real &f_E,
+    void _computeGasNormalFlux( Real &f_rho, Real &f_mom_x, Real &f_mom_y, Real &f_mom_z, Real &f_E,
     const Real rho, const Real mom_x, const Real mom_y, const Real mom_z,
     const Real E_tot, const Real press, const Real vel_normal,
     const Real3 &normal_vector);
@@ -154,7 +156,7 @@ void HLLRiemannSolverService::compute_at_internal_face(DustyGas::System& system,
     }
 }
 
-void HLLRiemannSolverService::compute_at_external_face(DustyGas::System& system, Law::PartialVariableFaceFolder& domain, Real3& normal_vector, Face& _face_,  Real& Flux_rho, 
+void HLLRiemannSolverService::compute_at_external_face(DustyGas::System& system, Law::VariableCellFolder& domain, Law::PartialVariableFaceFolder& face_folder, Real3& normal_vector, Face& _face_,  Real& Flux_rho, 
     Real& Flux_momX, Real& Flux_momY, Real& Flux_momZ, Real& Flux_etot){
 
     info() << "[Gas] HLL Riemann solver at external faces." ;
@@ -173,16 +175,16 @@ void HLLRiemannSolverService::compute_at_external_face(DustyGas::System& system,
     auto cs_gas = Law::values<DustyGas::SoundSpeed>(domain, gas);
 
     //
-    auto rho_gas_face = Law::values<DustyGas::Density>(domain, gas);
-    auto mom_gas_x_face = Law::values<DustyGas::MomentumX>(domain, gas);
-    auto mom_gas_y_face = Law::values<DustyGas::MomentumY>(domain, gas);
-    auto mom_gas_z_face = Law::values<DustyGas::MomentumZ>(domain, gas);
-    auto total_energy_face = Law::values<DustyGas::TotalEnergy>(domain, gas);
-    auto vel_gas_x_face = Law::values<DustyGas::VelocityX>(domain, gas);
-    auto vel_gas_y_face = Law::values<DustyGas::VelocityY>(domain, gas);
-    auto vel_gas_z_face = Law::values<DustyGas::VelocityZ>(domain, gas);
-    auto press_gas_face = Law::values<DustyGas::GasPressure>(domain, gas);
-    auto cs_gas_face = Law::values<DustyGas::SoundSpeed>(domain, gas);
+    auto rho_gas_face = Law::values<DustyGas::Density>(face_folder, gas);
+    auto mom_gas_x_face = Law::values<DustyGas::MomentumX>(face_folder, gas);
+    auto mom_gas_y_face = Law::values<DustyGas::MomentumY>(face_folder, gas);
+    auto mom_gas_z_face = Law::values<DustyGas::MomentumZ>(face_folder, gas);
+    auto total_energy_face = Law::values<DustyGas::TotalEnergy>(face_folder, gas);
+    auto vel_gas_x_face = Law::values<DustyGas::VelocityX>(face_folder, gas);
+    auto vel_gas_y_face = Law::values<DustyGas::VelocityY>(face_folder, gas);
+    auto vel_gas_z_face = Law::values<DustyGas::VelocityZ>(face_folder, gas);
+    auto press_gas_face = Law::values<DustyGas::GasPressure>(face_folder, gas);
+    auto cs_gas_face = Law::values<DustyGas::SoundSpeed>(face_folder, gas);
 
     const Cell &back_cell = _face_.boundaryCell();
 
@@ -218,18 +220,22 @@ void HLLRiemannSolverService::compute_at_external_face(DustyGas::System& system,
         const auto den = 1.0 / (S_front - S_back);
         Flux_rho =
             (F_rho_back * S_front - F_rho_front * S_back +
-            S_back * S_front * (rho_gas_face[F] - rho_gas[back_cell])) * den;
+            S_back * S_front * (rho_gas_face[_face_] - rho_gas[back_cell])) * den;
         Flux_momX =
             (F_momX_back * S_front - F_momX_front * S_back +
-            S_back * S_front * (mom_gas_x_face[F] - mom_gas_x[back_cell])) * den;
+            S_back * S_front * (mom_gas_x_face[_face_] - mom_gas_x[back_cell])) * den;
         Flux_momY =
             (F_momY_back * S_front - F_momY_front * S_back +
-            S_back * S_front * (mom_gas_y_face[F] - mom_gas_y[back_cell])) * den;
+            S_back * S_front * (mom_gas_y_face[_face_] - mom_gas_y[back_cell])) * den;
         Flux_momZ =
             (F_momZ_back * S_front - F_momZ_front * S_back +
-            S_back * S_front * (mom_gas_z_face[F] - mom_gas_z[back_cell])) * den;
-        Flux_etot = (F_Etot_back * S_front - F_Etot_front * S_back +
+            S_back * S_front * (mom_gas_z_face[_face_] - mom_gas_z[back_cell])) * den;
+        Flux_etot = (F_etot_back * S_front - F_etot_front * S_back +
                     S_back * S_front *
-                        (total_energy_face[F] - total_energy[back_cell])) * den;
+                        (total_energy_face[_face_] - total_energy[back_cell])) * den;
     }
 }
+
+
+using namespace Arcane;
+ARCANE_REGISTER_SERVICE_HLLRIEMANNSOLVER(HLLRiemannSolver, HLLRiemannSolverService);

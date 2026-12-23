@@ -50,5 +50,7 @@
         
         <service-instance name="boundary-condition-dusty-gas" type="IBoundaryManagerDustyGas" optional="true"/>
 
+        <service-instance name="gas-riemann-solver" type="IRiemannSolver" optional="false"/>
+
     </options>
 </module>

@@ -12,5 +12,6 @@
         <directory>PhysicalLawsDustyGas</directory>
         <directory>InitialConditionDustyGas</directory>
         <directory>BoundaryConditionDustyGas</directory>
+        <directory>RiemannSolversDustyGas</directory>
     </directories>
 </makefile>
